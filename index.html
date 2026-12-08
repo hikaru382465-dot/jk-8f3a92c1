@@ -68,7 +68,11 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6p
 .fl span{font-size:11px;color:var(--sub)}
 .fl.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .fl.on span{color:#e6eeff}
-.fl.fin:not(.on){border-color:var(--pk)}
+.fl.fin:not(.on){background:#dcfce7;border-color:var(--ok)}
+.fl.fin:not(.on) span{color:#15803d;font-weight:700}
+.fl.fin.on{background:var(--ok);border-color:var(--ok)}
+@media (prefers-color-scheme:dark){.fl.fin:not(.on){background:rgba(74,222,128,.18)}.fl.fin:not(.on) span{color:#4ade80}}
+.room{position:relative}.mm{position:absolute;right:3px;top:1px;font-size:11px;font-style:normal}
 .modes{display:flex;gap:0;margin:6px 0 2px;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
 .modes button{flex:1;border:0;background:var(--card);padding:8px}
 .modes button.on{background:var(--ac);color:#fff;font-weight:600}
@@ -161,7 +165,7 @@ function defaults(){
   var items=DEF_ITEMS.map(function(a){return {id:a[0],name:a[1]}});
   var rooms={},skip={},types={},marks={};
   FLOORS.forEach(function(f){var a=[];for(var i=1;i<=COUNTS[f];i++){var l=String((f+1)*100+i);a.push(l);var s=autoSkip(f,i);if(s.length)skip[f+":"+l]=s;var tp=typeOf(f,i);if(tp)types[f+":"+l]=tp;marks[f+":"+l]=markOf(f,i)}rooms[f]=a});
-  return {v:11,log:{},t:0,nid:11,items:items,rooms:rooms,done:{},skip:skip,types:types,marks:marks};
+  return {v:11,log:{},memo:{},t:0,nid:11,items:items,rooms:rooms,done:{},skip:skip,types:types,marks:marks};
 }
 /* 号室の横に付ける文字(号室の下2桁で決定) */
 /* 担当業者は図面のたて一列で同じ。上の階は号室がずれるので、階ごとに号室の範囲を変える
@@ -203,7 +207,7 @@ function autoSkip(f,n){
   if(p){s.push("i2");s.push("i3")}
   return s;
 }
-var S=defaults(), floor=4, mode=1, curItem=null, onlyTodo=false, curRoom=null, sheetEdit=false;
+var S=defaults(), floor=4, mode=1, curItem=null, onlyTodo=false, curRoom=null, sheetEdit=false, onlyTodo2=false;
 
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function $(id){return document.getElementById(id)}
@@ -257,6 +261,8 @@ function prtFloor(f){
   });
   h+='</tbody></table>';
   var nm=Object.keys(ws);
+  var mms=S.rooms[f].filter(function(l){return S.memo[key(f,l)]}).map(function(l){return esc(l)+': '+esc(S.memo[key(f,l)].x)});
+  if(mms.length)h+='<div class="foot">メモ — '+mms.join(' ／ ')+'</div>';
   h+='<div class="foot">チェックした人: '+(nm.length?esc(nm.join("、")):'(記録なし)')+'</div></div>';
   return h;
 }
@@ -317,7 +323,7 @@ function writeChecks(f,ch){ /* ch: [{l,id,on,t,w}] */
   if(LOCAL){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}return}
   if(!PASS){askPass();return}
   var k=PASS,d={_k:k};
-  ch.forEach(function(c){d[c.l+"_"+c.id]=c.on?{t:c.t,w:c.w}:firebase.firestore.FieldValue.delete()});
+  ch.forEach(function(c){d[c.l+"_"+c.id]=c.on?(c.x!==undefined?{t:c.t,w:c.w,x:c.x}:{t:c.t,w:c.w}):firebase.firestore.FieldValue.delete()});
   setStatus("保存中…");
   fs.collection("checks").doc("f"+f).set(d,{merge:true}).then(function(){setStatus("同期済み");touchMember()},function(e){onErr(e,k)});
 }
@@ -325,16 +331,19 @@ function floorSig(f){
   var pre=f+":",o=[];
   Object.keys(S.done).forEach(function(k){if(k.indexOf(pre)===0)o.push(k+"="+S.done[k].slice().sort().join(","))});
   Object.keys(S.log).forEach(function(k){if(k.indexOf(pre)===0)o.push(k+"@"+S.log[k].t+S.log[k].w)});
+  Object.keys(S.memo).forEach(function(k){if(k.indexOf(pre)===0)o.push(k+"#"+S.memo[k].x)});
   return o.sort().join("|");
 }
 function applyFloor(f,data){
   var pre=f+":";
   Object.keys(S.done).forEach(function(k){if(k.indexOf(pre)===0)delete S.done[k]});
   Object.keys(S.log).forEach(function(k){if(k.indexOf(pre)===0)delete S.log[k]});
+  Object.keys(S.memo).forEach(function(k){if(k.indexOf(pre)===0)delete S.memo[k]});
   Object.keys(data||{}).forEach(function(fk){
     if(fk==="_k")return;
     var j=fk.lastIndexOf("_");if(j<1)return;
     var l=fk.slice(0,j),id=fk.slice(j+1),k=pre+l,v=data[fk]||{};
+    if(id==="~memo"){if(v.x)S.memo[k]={x:v.x,t:v.t||0,w:v.w||""};return}
     (S.done[k]=S.done[k]||[]).push(id);
     S.log[k+"|"+id]={t:v.t||0,w:v.w||""};
   });
@@ -344,7 +353,7 @@ function refresh(){
   render();
   var it2=document.querySelector(".items");if(it2)it2.scrollLeft=sl;
   window.scrollTo(0,sy);
-  if(curRoom&&$("bk").className.indexOf("show")>=0)drawSheet();
+  if(curRoom&&$("bk").className.indexOf("show")>=0&&!(document.activeElement&&document.activeElement.id==="memotx"))drawSheet();
 }
 function startSync(){
   fs.collection("checks").onSnapshot(function(snap){
@@ -377,7 +386,7 @@ function renderHead(){
   $("alltxt").textContent="全体 "+D+" / "+T+"("+(T?Math.round(D/T*100):0)+"%)";
   $("floors").innerHTML=FLOORS.map(function(f){
     var s=floorStat(f);
-    return '<button class="fl'+(f===floor?' on':'')+(s.p===100?' fin':'')+'" data-f="'+f+'"><b>'+f+'F</b><span>'+s.p+'%</span></button>';
+    return '<button class="fl'+(f===floor?' on':'')+(s.p===100?' fin':'')+'" data-f="'+f+'"><b>'+f+'F</b><span>'+(s.p===100?'✓完了':s.p+'%')+'</span></button>';
   }).join("");
   $("m1").className=mode===1?"on":"";$("m2").className=mode===2?"on":"";
 }
@@ -388,10 +397,10 @@ function render(){
   if(mode===1){
     var list=rooms.filter(function(l){return !(onlyTodo&&full(floor,l))});
     var fd=0;rooms.forEach(function(l){if(full(floor,l))fd++});
-    h+='<div class="row2"><span>'+floor+'階 完了 '+fd+' / '+rooms.length+'部屋</span><label><input type="checkbox" id="todo"'+(onlyTodo?' checked':'')+'>未完了のみ</label></div>';
+    h+='<div class="row2"><span>'+floor+'階 完了 '+fd+' / '+rooms.length+'部屋</span><label><input type="checkbox" id="todo"'+(onlyTodo?' checked':'')+'>未完了のみ</label><button id="alltodo" class="gear" style="padding:3px 8px;font-size:12px">全階の未完了</button></div>';
     h+='<div class="grid">'+list.map(function(l){
       var seg=appItems(floor,l).map(function(it){return '<i'+(has(floor,l,it.id)?' class="d"':'')+'></i>'}).join("");
-      return '<button class="room'+(full(floor,l)?' full':'')+'" data-l="'+esc(l)+'"><b>'+esc(l)+'</b><span class="ty">'+esc(sub(floor,l))+'</span><div class="seg">'+seg+'</div></button>';
+      return '<button class="room'+(full(floor,l)?' full':'')+'" data-l="'+esc(l)+'">'+(S.memo[key(floor,l)]?'<i class="mm">📝</i>':'')+'<b>'+esc(l)+'</b><span class="ty">'+esc(sub(floor,l))+'</span><div class="seg">'+seg+'</div></button>';
     }).join("")+'</div>';
     if(!list.length)h+='<div class="empty">この階はすべて完了 🎉</div>';
   }else{
@@ -402,7 +411,8 @@ function render(){
     }).join("")+'</div>';
     var cur=S.items.filter(function(i){return i.id===curItem})[0],cs=itemStat(floor,curItem);
     h+='<div class="sel"><span>選択中の項目</span><b>'+esc(cur.name)+'</b><em id="selcnt">'+cs.n+' / '+cs.t+'</em></div>';
-    h+='<div class="grid">'+rooms.map(function(l){
+    h+='<div class="row2"><label><input type="checkbox" id="todo2"'+(onlyTodo2?' checked':'')+'>未チェックのみ表示</label><button id="alltodo" class="gear" style="padding:3px 8px;font-size:12px">全階の未チェック</button></div>';
+    h+='<div class="grid">'+rooms.filter(function(l){return !(onlyTodo2&&(!app(floor,l,curItem)||has(floor,l,curItem)))}).map(function(l){
       var tl='<small class="ty">'+esc(sub(floor,l))+'</small>';
       if(!app(floor,l,curItem))return '<button class="big na" disabled>'+esc(l)+tl+'</button>';
       return '<button class="big'+(has(floor,l,curItem)?' d':'')+'" data-l="'+esc(l)+'">'+esc(l)+tl+'</button>';
@@ -413,13 +423,46 @@ function render(){
   $("main").innerHTML=h;
   renderLog();
 }
-var tt=null,last=null;
+var tt=null,last=null,ACT=[];
 function toast(f,l,id,added){
-  last={f:f,l:l,id:id};
+  last={f:f,l:l,id:id};ACT.push(last);if(ACT.length>30)ACT.shift();
   var it=S.items.filter(function(i){return i.id===id})[0],el=$("toast");
   el.innerHTML='<div class="tm"><b>'+esc(l)+'</b><span>'+esc(it?it.name:"")+(added?' ✓ チェックしました':' のチェックを外しました')+'</span></div><button id="undo">元に戻す</button>';
   el.className="toast show"+(added?"":" off");
-  clearTimeout(tt);tt=setTimeout(function(){el.className="toast"},5000);
+  clearTimeout(tt);tt=setTimeout(function(){el.className="toast"},15000);
+}
+function toast0(m){var el=$("toast");el.innerHTML='<div class="tm"><span>'+esc(m)+'</span></div>';el.className="toast show";clearTimeout(tt);tt=setTimeout(function(){el.className="toast"},2500)}
+function openAllTodo(){
+  var cn=mode===2?S.items.filter(function(i){return i.id===curItem})[0]:null;
+  var h='<div class="set"><div class="sh"><h2>全階の未'+(cn?'チェック: '+esc(cn.name):'完了')+'</h2></div><p class="note">部屋をタップすると、その階・その部屋に移動します。</p>';
+  var any=false;
+  FLOORS.forEach(function(f){
+    var ls=S.rooms[f].filter(function(l){return mode===2?(app(f,l,curItem)&&!has(f,l,curItem)):!full(f,l)});
+    if(!ls.length)return;any=true;
+    h+='<h3>'+f+'階('+ls.length+'部屋)</h3><div style="display:flex;flex-wrap:wrap;gap:6px">'+ls.map(function(l){return '<button data-gf="'+f+'" data-gl="'+esc(l)+'" style="border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 8px;font-size:13px">'+esc(l)+'</button>'}).join("")+'</div>';
+  });
+  if(!any)h+='<div class="empty">すべて完了 🎉</div>';
+  h+='<button class="close" id="cancst" style="background:var(--card);color:var(--tx);border:1px solid var(--ln);margin-top:12px">閉じる</button></div>';
+  $("sheet").innerHTML=h;curRoom=null;$("bk").className="bk show";
+}
+function csvq(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function exportCsv(){
+  var rows=[["階","号室","タイプ","担当","項目","状態","チェック時間","チェックした人","メモ"]];
+  FLOORS.forEach(function(f){S.rooms[f].forEach(function(l){
+    var m=S.memo[key(f,l)];
+    S.items.forEach(function(it){
+      var st=!app(f,l,it.id)?"対象外":has(f,l,it.id)?"済":"未",g=S.log[key(f,l)+"|"+it.id];
+      rows.push([f,l,ty(f,l),mk(f,l),it.name,st,st==="済"&&g&&g.t?new Date(g.t).toLocaleString("ja-JP"):"",st==="済"&&g?g.w:"",m?m.x:""]);
+    });
+  })});
+  var csv="\ufeff"+rows.map(function(r){return r.map(csvq).join(",")}).join("\r\n");
+  var d=new Date(),nm="住戸チェック_"+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+".csv";
+  var blob=new Blob([csv],{type:"text/csv"});
+  try{
+    var file=new File([blob],nm,{type:"text/csv"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:nm}).catch(function(){});return}
+  }catch(e){}
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1000);
 }
 function who(){var e=$("who");return e?e.value.trim():""}
 function fmt(t){var d=new Date(t);return (d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
@@ -485,6 +528,8 @@ function drawSheet(){
       var inf=d&&e?'<small class="stat" style="margin-left:auto;text-align:right">'+fmt(e.t)+(e.w?'<br>'+esc(e.w):'')+'</small>':'';
       return '<button class="chk'+(d?' d':'')+'" data-i="'+it.id+'"><span class="bx">'+(d?'✓':'')+'</span>'+esc(it.name)+inf+'</button>';
     }).join("");
+    var mm=S.memo[key(floor,curRoom)];
+    h+='<div style="margin-top:8px"><div class="note">メモ(配線不良など)'+(mm&&mm.w?' — '+esc(mm.w)+' '+fmt(mm.t):'')+'</div><textarea id="memotx" rows="2" placeholder="メモを書く">'+esc(mm?mm.x:"")+'</textarea><button class="close" id="memosv" style="background:var(--card);color:var(--tx);border:1px solid var(--ln)">メモを保存</button></div>';
     h+='<button class="close" id="cls">閉じる</button>';
     h+='<button class="close" id="skedit" style="background:var(--card);color:var(--sub);border:1px solid var(--ln);font-size:13px;padding:8px">この部屋の対象外項目を編集</button>';
   }
@@ -501,6 +546,7 @@ function openSettings(){
   h+='<h3>'+floor+'階の部屋番号・タイプ・横の文字(1行に1部屋: 「507 L ユ」の形)</h3>';
   h+='<textarea id="roomtx" rows="10">'+esc(S.rooms[floor].map(function(l){var t=ty(floor,l),m=mk(floor,l);return l+(t||m?" "+(t||"-"):"")+(m?" "+m:"")}).join("\n"))+'</textarea>';
   h+='<p class="note">番号・タイプ・横の文字をスペースで区切ります。タイプがなくて文字だけあるときは、タイプを「-」にします(例: 「1301 - 四」)。番号を変えるとその部屋のチェック記録は引き継がれません(同じ番号なら残ります)。</p>';
+  h+='<h3>バックアップ</h3><button class="close" id="csvex" style="background:var(--card);color:var(--tx);border:1px solid var(--ln)">全データをCSVで書き出す(共有/保存)</button><p class="note">全階・全項目の状態、チェック時間、チェックした人、メモを書き出します。ExcelやNumbersで開けます。</p>';
   h+='<button class="close" id="savest">保存</button><button class="close" id="cancst" style="background:var(--card);color:var(--tx);border:1px solid var(--ln)">キャンセル</button></div>';
   $("sheet").innerHTML=h;curRoom=null;$("bk").className="bk show";
 }
@@ -533,6 +579,16 @@ document.addEventListener("click",function(e){
   if(t.id==="gear"){openSettings();return}
   if(t.id==="mem"){openMembers();return}
   if(t.id==="prtbtn"){openPrint();return}
+  if(t.id==="memosv"){
+    var x=$("memotx").value.trim(),k=key(floor,curRoom);
+    if(x)S.memo[k]={x:x,t:Date.now(),w:who()};else delete S.memo[k];
+    var e=S.memo[k]||{};
+    writeChecks(floor,[{l:curRoom,id:"~memo",on:!!x,t:e.t,w:e.w,x:x}]);
+    toast0(x?"メモを保存しました":"メモを消しました");render();drawSheet();return;
+  }
+  if(t.id==="alltodo"){openAllTodo();return}
+  if(t.dataset&&t.dataset.gf){floor=parseInt(t.dataset.gf,10);$("bk").className="bk";curRoom=null;render();window.scrollTo(0,0);if(mode===1)openSheet(t.dataset.gl);return}
+  if(t.id==="csvex"){exportCsv();return}
   if(t.id==="prtgo"){try{window.print()}catch(x){}return}
   if(t.id==="prtx"){$("prt").classList.remove("show");return}
   if(t.id==="prt1"){doPrint([floor]);return}
@@ -542,6 +598,7 @@ document.addEventListener("click",function(e){
   if(t.id==="m2"){mode=2;render();return}
   if(t.classList.contains("fl")){floor=+t.getAttribute("data-f");render();window.scrollTo(0,0);return}
   if(t.id==="todo"){onlyTodo=t.checked;render();return}
+  if(t.id==="todo2"){onlyTodo2=t.checked;render();return}
   if(t.id==="allon"){setAll(curItem,true);return}
   if(t.id==="alloff"){
     if(t.getAttribute("data-c")){setAll(curItem,false)}else{t.setAttribute("data-c","1");t.textContent="もう一度押すと全部OFF";setTimeout(function(){var b=$("alloff");if(b){b.removeAttribute("data-c");b.textContent="全部OFF"}},2500)}
@@ -549,8 +606,13 @@ document.addEventListener("click",function(e){
   }
   if(t.classList.contains("it")){curItem=t.getAttribute("data-i");render();return}
   if(t.id==="undo"){
-    if(last){toggle(last.f,last.l,last.id);last=null}
-    $("toast").className="toast";clearTimeout(tt);
+    var a=ACT.pop();
+    if(a){toggle(a.f,a.l,a.id);
+      var nm=S.items.filter(function(i){return i.id===a.id})[0];
+      var el=$("toast");
+      el.innerHTML='<div class="tm"><b>'+esc(a.l)+'</b><span>'+esc(nm?nm.name:"")+' を元に戻しました'+(ACT.length?'(さらに前に戻せます: '+ACT.length+'件)':'')+'</span></div>'+(ACT.length?'<button id="undo">もう1つ戻す</button>':'');
+      el.className="toast show off";clearTimeout(tt);tt=setTimeout(function(){el.className="toast"},15000);
+    }else{$("toast").className="toast"}
     render();if(curRoom)drawSheet();
     return;
   }
@@ -594,7 +656,7 @@ if(cfg&&cfg.projectId&&String(cfg.projectId).indexOf("YOUR_")!==0&&window.fireba
 }
 if(LOCAL){
   /* Firebase未設定のときは、この端末だけで動く(試用) */
-  try{var raw=localStorage.getItem(LS);if(raw){var x=JSON.parse(raw);applyCfg(x);S.done=x.done||{};S.log=x.log||{}}}catch(e){}
+  try{var raw=localStorage.getItem(LS);if(raw){var x=JSON.parse(raw);applyCfg(x);S.done=x.done||{};S.log=x.log||{};S.memo=x.memo||{}}}catch(e){}
   setStatus("Firebase未設定(この端末のみ保存)");
   render();
 }else{
