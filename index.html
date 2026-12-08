@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="住戸チェック">
-<meta name="theme-color" content="#ec4899">
+<meta name="theme-color" content="#2563eb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -40,7 +40,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6p
 .fl.fin:not(.on){border-color:var(--pk)}
 .modes{display:flex;gap:0;margin:6px 0 2px;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
 .modes button{flex:1;border:0;background:var(--card);padding:8px}
-.modes button.on{background:var(--pk);color:#fff;font-weight:600}
+.modes button.on{background:var(--ac);color:#fff;font-weight:600}
 main{padding:10px 12px 40px}
 .row2{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px;color:var(--sub);gap:8px}
 .row2 label{display:flex;align-items:center;gap:6px}
@@ -55,7 +55,7 @@ main{padding:10px 12px 40px}
 .items{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
 .items::-webkit-scrollbar{display:none}
 .it{flex:0 0 auto;border:1px solid var(--ln);background:var(--card);border-radius:18px;padding:6px 12px;font-size:14px}
-.it.on{background:var(--pk);border-color:var(--pk);color:#fff;font-weight:600}
+.it.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
 .it small{opacity:.75;margin-left:4px}
 .big{border:1.5px solid var(--ln);background:var(--card);border-radius:10px;padding:14px 2px;text-align:center;font-size:16px;font-weight:600}
 .big.d{background:var(--pk);border-color:var(--pk);color:#fff}
@@ -71,7 +71,7 @@ main{padding:10px 12px 40px}
 .lg b{width:56px}
 .lg span{color:var(--sub);flex:1}
 .lg em{font-style:normal}
-.sel{display:flex;align-items:center;gap:10px;background:var(--pk);color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.sel{display:flex;align-items:center;gap:10px;background:var(--ac);color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .sel span{font-size:12px;opacity:.85}
 .sel b{flex:1;font-size:20px}
 .sel em{font-style:normal;font-size:15px;font-weight:600}
@@ -104,7 +104,7 @@ textarea,input[type=text]{width:100%;border:1px solid var(--ln);border-radius:8p
 </style>
 
 <header>
-  <div class="top"><h1>住戸チェック表</h1><span class="stat" id="save"></span><button class="gear" id="gear">設定</button></div>
+  <div class="top"><h1>住戸チェック表</h1><span class="stat" id="save"></span><button class="gear" id="mem">メンバー</button><button class="gear" id="gear" style="margin-left:6px">設定</button></div>
   <input type="text" id="who" maxlength="20" placeholder="あなたの名前(チェックした時間と一緒に記録されます)" style="margin-top:6px;padding:6px 8px;font-size:14px">
   <div class="bar"><i id="allbar" style="width:0%"></i></div>
   <div class="stat" id="alltxt"></div>
@@ -204,6 +204,21 @@ function normalize(x){
 }
 function cfgOnly(){return {v:S.v,nid:S.nid,items:S.items,rooms:S.rooms,skip:S.skip,types:S.types,marks:S.marks}}
 function applyCfg(c){var n=normalize(c);S.items=n.items;S.rooms=n.rooms;S.skip=n.skip;S.types=n.types;S.marks=n.marks;S.nid=n.nid}
+var MEM={};
+function touchMember(){
+  var n=who();if(!n||LOCAL||!PASS||!fs)return;
+  var d={_k:PASS};d["m_"+n]=Date.now();
+  var k=PASS;fs.collection("config").doc("members").set(d,{merge:true}).catch(function(e){onErr(e,k)});
+}
+function ago(t){var m=Math.floor((Date.now()-t)/60000);if(m<1)return "たった今";if(m<60)return m+"分前";var h=Math.floor(m/60);if(h<24)return h+"時間前";return Math.floor(h/24)+"日前"}
+function openMembers(){
+  var ks=Object.keys(MEM).sort(function(a,b){return MEM[b]-MEM[a]});
+  var h='<div class="set"><div class="sh"><h2>メンバー('+ks.length+'人)</h2></div>';
+  h+=ks.length?ks.map(function(k){return '<div class="ir" style="justify-content:space-between;border-bottom:1px solid var(--ln);padding:8px 2px"><span>'+esc(k)+'</span><span class="note">'+ago(MEM[k])+'</span></div>'}).join(""):'<p class="note">まだ誰も登録されていません。名前を入れてチェックすると、ここに出ます。</p>';
+  h+='<p class="note">名前を入力して使った人が出ます。右の時間は最後に使った時間です。</p>';
+  h+='<button class="close" id="cancst" style="background:var(--card);color:var(--tx);border:1px solid var(--ln)">閉じる</button></div>';
+  $("sheet").innerHTML=h;curRoom=null;$("bk").className="bk show";
+}
 function askPass(){
   if($("pwin")&&$("bk").className.indexOf("show")>=0)return;
   $("sheet").innerHTML='<h2 style="margin:0 0 8px;font-size:17px">合言葉を入力</h2><p class="note">チェックを書き込むための合言葉です。管理者から聞いた合言葉を入れてください。</p><input type="text" id="pwin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;border:1px solid var(--ln);border-radius:8px;padding:10px;background:var(--card);color:var(--tx);font:inherit;font-size:16px"><button class="close" id="pwok">決定</button>';
@@ -228,7 +243,7 @@ function writeChecks(f,ch){ /* ch: [{l,id,on,t,w}] */
   var k=PASS,d={_k:k};
   ch.forEach(function(c){d[c.l+"_"+c.id]=c.on?{t:c.t,w:c.w}:firebase.firestore.FieldValue.delete()});
   setStatus("保存中…");
-  fs.collection("checks").doc("f"+f).set(d,{merge:true}).then(function(){setStatus("同期済み")},function(e){onErr(e,k)});
+  fs.collection("checks").doc("f"+f).set(d,{merge:true}).then(function(){setStatus("同期済み");touchMember()},function(e){onErr(e,k)});
 }
 function floorSig(f){
   var pre=f+":",o=[];
@@ -267,6 +282,9 @@ function startSync(){
     if(changed)refresh();
     setStatus(snap.metadata.fromCache?"オフライン(端末の記録を表示中)":"同期済み");
   },function(){setStatus("同期エラー(通信を確認)")});
+  fs.collection("config").doc("members").onSnapshot(function(d){
+    MEM={};if(d.exists){var x=d.data();Object.keys(x).forEach(function(k){if(k.indexOf("m_")===0)MEM[k.slice(2)]=x[k]})}
+  },function(){});
   fs.collection("config").doc("main").onSnapshot(function(d){
     if(d.exists){
       var c=null;try{c=JSON.parse(d.data().json)}catch(e){}
@@ -436,7 +454,8 @@ function saveSettings(){
 document.addEventListener("click",function(e){
   var t=e.target.closest("button,input");if(!t)return;
   if(t.id==="gear"){openSettings();return}
-  if(t.id==="pwok"){var pv=$("pwin").value.trim();if(pv){PASS=pv;try{localStorage.setItem("denki-pass",pv)}catch(x){}$("bk").className="bk";setStatus("合言葉を設定しました")}return}
+  if(t.id==="mem"){openMembers();return}
+  if(t.id==="pwok"){var pv=$("pwin").value.trim();if(pv){PASS=pv;try{localStorage.setItem("denki-pass",pv)}catch(x){}$("bk").className="bk";setStatus("合言葉を設定しました");touchMember()}return}
   if(t.id==="m1"){mode=1;render();return}
   if(t.id==="m2"){mode=2;render();return}
   if(t.classList.contains("fl")){floor=+t.getAttribute("data-f");render();window.scrollTo(0,0);return}
@@ -480,7 +499,8 @@ $("bk").addEventListener("click",function(e){if(e.target.id==="bk"){if(curRoom)c
 /* ---------- boot ---------- */
 setStatus("読み込み中…");
 try{$("who").value=localStorage.getItem("denki-who")||""}catch(e){}
-$("who").addEventListener("input",function(){try{localStorage.setItem("denki-who",$("who").value.trim())}catch(e){}});
+var whoT=null;
+$("who").addEventListener("input",function(){try{localStorage.setItem("denki-who",$("who").value.trim())}catch(e){}clearTimeout(whoT);whoT=setTimeout(touchMember,1500)});
 var cfg=window.FIREBASE_CONFIG;
 if(cfg&&cfg.projectId&&String(cfg.projectId).indexOf("YOUR_")!==0&&window.firebase){
   try{
@@ -499,6 +519,7 @@ if(LOCAL){
   render();
   if(!PASS)askPass();
   startSync();
+  setTimeout(touchMember,2500);
 }
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 })();
