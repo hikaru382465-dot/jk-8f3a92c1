@@ -267,8 +267,10 @@ function doPrint(fl){
 
 function touchMember(){
   var n=who();if(!n||LOCAL||!PASS||!fs)return;
-  var d={_k:PASS};d["m_"+n]=Date.now();
-  var k=PASS;fs.collection("config").doc("members").set(d,{merge:true}).catch(function(e){onErr(e,k)});
+  var d={_k:PASS},prev="";try{prev=localStorage.getItem("denki-reg")||""}catch(e){}
+  if(prev&&prev!==n)d["m_"+prev]=firebase.firestore.FieldValue.delete(); /* 名前を変えたら古い名前は自動で外す */
+  d["m_"+n]=Date.now();
+  var k=PASS;fs.collection("config").doc("members").set(d,{merge:true}).then(function(){try{localStorage.setItem("denki-reg",n)}catch(e){}}).catch(function(e){onErr(e,k)});
 }
 function removeMember(n){
   if(!PASS||!fs){askPass();return}
