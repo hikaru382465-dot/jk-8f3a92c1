@@ -205,7 +205,8 @@ function normalize(x){
 function cfgOnly(){return {v:S.v,nid:S.nid,items:S.items,rooms:S.rooms,skip:S.skip,types:S.types,marks:S.marks}}
 function applyCfg(c){var n=normalize(c);S.items=n.items;S.rooms=n.rooms;S.skip=n.skip;S.types=n.types;S.marks=n.marks;S.nid=n.nid}
 function askPass(){
-  $("sheet").innerHTML='<h2 style="margin:0 0 8px;font-size:17px">合言葉を入力</h2><p class="note">チェックを書き込むための合言葉です。管理者から聞いた合言葉を入れてください。</p><input type="text" id="pwin" autocomplete="off" autocapitalize="off" style="width:100%;border:1px solid var(--ln);border-radius:8px;padding:10px;background:var(--card);color:var(--tx);font:inherit;font-size:16px"><button class="close" id="pwok">決定</button>';
+  if($("pwin")&&$("bk").className.indexOf("show")>=0)return;
+  $("sheet").innerHTML='<h2 style="margin:0 0 8px;font-size:17px">合言葉を入力</h2><p class="note">チェックを書き込むための合言葉です。管理者から聞いた合言葉を入れてください。</p><input type="text" id="pwin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;border:1px solid var(--ln);border-radius:8px;padding:10px;background:var(--card);color:var(--tx);font:inherit;font-size:16px"><button class="close" id="pwok">決定</button>';
   curRoom=null;$("bk").className="bk show";
 }
 function onErr(e){
