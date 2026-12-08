@@ -20,9 +20,16 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,"
 button{font:inherit;color:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #prt{display:none}
+#prt.show{display:block;position:fixed;left:0;top:0;right:0;bottom:0;overflow:auto;background:#fff;z-index:50;padding:0 6px 20px;-webkit-overflow-scrolling:touch}
+#prt .tb{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid #ccc;margin-bottom:8px;z-index:2}
+#prt .tb button{border:1px solid #bbb;background:#f6f6f6;color:#000;border-radius:8px;padding:8px 14px;font-size:15px;margin-right:6px}
+#prt .tb button.go{background:#2563eb;color:#fff;border-color:#2563eb}
+#prt .tb p{font-size:11px;color:#555;margin:6px 0 0}
+#prt .pg{margin-bottom:24px}
 @media print{
   body>*:not(#prt){display:none!important}
-  #prt{display:block}
+  #prt,#prt.show{display:block;position:static;overflow:visible;padding:0}
+  #prt .tb{display:none}
   body{background:#fff;color:#000}
   @page{size:A4 portrait;margin:8mm}
 }
@@ -260,9 +267,9 @@ function openPrint(){
 }
 function doPrint(fl){
   var el=$("prt");if(!el){el=document.createElement("div");el.id="prt";document.body.appendChild(el)}
-  el.innerHTML=fl.map(prtFloor).join("");
+  el.innerHTML='<div class="tb"><button class="go" id="prtgo">印刷</button><button id="prtx">閉じる</button><p>「印刷」が効かないときは、Safari下の共有ボタン(□と↑)→「プリント」で、PDF保存や印刷ができます。</p></div>'+fl.map(prtFloor).join("");
+  el.classList.add("show");el.scrollTop=0;
   $("bk").className="bk";
-  setTimeout(function(){try{window.print()}catch(e){}},200);
 }
 
 function touchMember(){
@@ -525,6 +532,8 @@ document.addEventListener("click",function(e){
   if(t.id==="gear"){openSettings();return}
   if(t.id==="mem"){openMembers();return}
   if(t.id==="prtbtn"){openPrint();return}
+  if(t.id==="prtgo"){try{window.print()}catch(x){}return}
+  if(t.id==="prtx"){$("prt").classList.remove("show");return}
   if(t.id==="prt1"){doPrint([floor]);return}
   if(t.id==="prtall"){doPrint(FLOORS);return}
   if(t.id==="pwok"){var pv=$("pwin").value.trim();if(pv){PASS=pv;try{localStorage.setItem("denki-pass",pv)}catch(x){}$("bk").className="bk";setStatus("合言葉を設定しました");touchMember()}return}
