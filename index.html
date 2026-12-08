@@ -270,12 +270,18 @@ function touchMember(){
   var d={_k:PASS};d["m_"+n]=Date.now();
   var k=PASS;fs.collection("config").doc("members").set(d,{merge:true}).catch(function(e){onErr(e,k)});
 }
+function removeMember(n){
+  if(!PASS||!fs){askPass();return}
+  var d={_k:PASS};d["m_"+n]=firebase.firestore.FieldValue.delete();var k=PASS;
+  delete MEM[n];openMembers();
+  fs.collection("config").doc("members").set(d,{merge:true}).catch(function(e){onErr(e,k)});
+}
 function ago(t){var m=Math.floor((Date.now()-t)/60000);if(m<1)return "たった今";if(m<60)return m+"分前";var h=Math.floor(m/60);if(h<24)return h+"時間前";return Math.floor(h/24)+"日前"}
 function openMembers(){
   var ks=Object.keys(MEM).sort(function(a,b){return MEM[b]-MEM[a]});
   var h='<div class="set"><div class="sh"><h2>メンバー('+ks.length+'人)</h2></div>';
-  h+=ks.length?ks.map(function(k){return '<div class="ir" style="justify-content:space-between;border-bottom:1px solid var(--ln);padding:8px 2px"><span>'+esc(k)+'</span><span class="note">'+ago(MEM[k])+'</span></div>'}).join(""):'<p class="note">まだ誰も登録されていません。名前を入れてチェックすると、ここに出ます。</p>';
-  h+='<p class="note">名前を入力して使った人が出ます。右の時間は最後に使った時間です。</p>';
+  h+=ks.length?ks.map(function(k){return '<div class="ir" style="justify-content:space-between;border-bottom:1px solid var(--ln);padding:8px 2px"><span>'+esc(k)+'</span><button data-rm="'+esc(k)+'" style="border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:8px;padding:4px 12px">退出</button></div>'}).join(""):'<p class="note">まだ誰も登録されていません。名前を入れてチェックすると、ここに出ます。</p>';
+  h+='<p class="note">名前を入力して使った人が出ます。「退出」で一覧から外せます(その人がまた名前を入れてチェックすると、再び出ます)。</p>';
   h+='<button class="close" id="cancst" style="background:var(--card);color:var(--tx);border:1px solid var(--ln)">閉じる</button></div>';
   $("sheet").innerHTML=h;curRoom=null;$("bk").className="bk show";
 }
@@ -513,6 +519,7 @@ function saveSettings(){
 /* ---------- events ---------- */
 document.addEventListener("click",function(e){
   var t=e.target.closest("button,input");if(!t)return;
+  if(t.dataset&&t.dataset.rm!==undefined){if(confirm(t.dataset.rm+" さんを退出させますか?"))removeMember(t.dataset.rm);return}
   if(t.id==="gear"){openSettings();return}
   if(t.id==="mem"){openMembers();return}
   if(t.id==="prtbtn"){openPrint();return}
