@@ -209,23 +209,26 @@ function askPass(){
   $("sheet").innerHTML='<h2 style="margin:0 0 8px;font-size:17px">合言葉を入力</h2><p class="note">チェックを書き込むための合言葉です。管理者から聞いた合言葉を入れてください。</p><input type="text" id="pwin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;border:1px solid var(--ln);border-radius:8px;padding:10px;background:var(--card);color:var(--tx);font:inherit;font-size:16px"><button class="close" id="pwok">決定</button>';
   curRoom=null;$("bk").className="bk show";
 }
-function onErr(e){
+function onErr(e,used){
   if(e&&e.code==="permission-denied"){
+    if(used!==undefined&&used!==PASS)return; /* 古い(合言葉なし/前の合言葉の)書き込みの失敗は無視 */
     PASS="";try{localStorage.removeItem("denki-pass")}catch(x){}
     setStatus("合言葉が違います");askPass();
   }else setStatus("保存できませんでした(通信を確認)");
 }
 function persist(){ /* 設定(項目・部屋・対象外)の保存 */
   if(LOCAL){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}setStatus("この端末のみ保存");return}
-  setStatus("保存中…");
-  fs.collection("config").doc("main").set({json:JSON.stringify(cfgOnly()),t:Date.now(),_k:PASS}).then(function(){setStatus("同期済み")},onErr);
+  if(!PASS){askPass();return}
+  var k=PASS;setStatus("保存中…");
+  fs.collection("config").doc("main").set({json:JSON.stringify(cfgOnly()),t:Date.now(),_k:k}).then(function(){setStatus("同期済み")},function(e){onErr(e,k)});
 }
 function writeChecks(f,ch){ /* ch: [{l,id,on,t,w}] */
   if(LOCAL){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}return}
-  var d={_k:PASS};
+  if(!PASS){askPass();return}
+  var k=PASS,d={_k:k};
   ch.forEach(function(c){d[c.l+"_"+c.id]=c.on?{t:c.t,w:c.w}:firebase.firestore.FieldValue.delete()});
   setStatus("保存中…");
-  fs.collection("checks").doc("f"+f).set(d,{merge:true}).then(function(){setStatus("同期済み")},onErr);
+  fs.collection("checks").doc("f"+f).set(d,{merge:true}).then(function(){setStatus("同期済み")},function(e){onErr(e,k)});
 }
 function floorSig(f){
   var pre=f+":",o=[];
