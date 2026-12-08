@@ -40,7 +40,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #prt table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:8.5pt}
 #prt th,#prt td{border:.4mm solid #444;text-align:center;padding:0;height:5.6mm;line-height:1}
 #prt th{background:#eee;height:auto;padding:1mm 0;font-weight:600}
-#prt th.v{writing-mode:vertical-rl;letter-spacing:.5mm;font-size:8pt}
+#prt th.v{-webkit-writing-mode:vertical-rl;writing-mode:vertical-rl;letter-spacing:.5mm;font-size:8pt;height:30mm;white-space:nowrap;overflow:hidden}
+#prt th.v span{display:inline-block;-webkit-writing-mode:vertical-rl;writing-mode:vertical-rl}
 #prt td.na{background:#ddd;color:#777}
 #prt td.ok{font-weight:700}
 #prt tr.fl td{background:#fde4f0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -242,7 +243,7 @@ function prtFloor(f){
   var st=floorStat(f);
   h+='<div class="meta">出力 '+now.getFullYear()+'/'+(now.getMonth()+1)+'/'+now.getDate()+' '+pad2(now.getHours())+':'+pad2(now.getMinutes())+' ／ 進捗 '+st.d+' / '+st.t+'('+st.p+'%) ／ ○=済 空欄=未 灰=対象外</div>';
   h+='<table><thead><tr><th>号室</th><th>タイプ</th>';
-  S.items.forEach(function(it){h+='<th class="v">'+esc(it.name)+'</th>'});
+  S.items.forEach(function(it){h+='<th class="v"><span>'+esc(it.name)+'</span></th>'});
   h+='<th>完了</th></tr></thead><tbody>';
   S.rooms[f].forEach(function(l){
     var a=appItems(f,l),fu=full(f,l);
