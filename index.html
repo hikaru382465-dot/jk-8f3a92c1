@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>住戸チェック表</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="住戸チェック">
+<meta name="theme-color" content="#ec4899">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1b1f24;--sub:#6a717b;--ln:#dfe2e6;--pk:#ec4899;--pkbg:#fde4f0;--ac:#2563eb;--ok:#16a34a}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1e2126;--tx:#eceff3;--sub:#98a0ab;--ln:#2e3238;--pk:#f472b6;--pkbg:#4a1d37;--ac:#60a5fa;--ok:#4ade80}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,"Hiragino Sans",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6px;border-bottom:1px solid var(--ln)}
+.top{display:flex;align-items:center;gap:8px}
+.top h1{font-size:17px;margin:0;flex:1}
+.stat{font-size:12px;color:var(--sub)}
+.gear{border:1px solid var(--ln);background:var(--card);border-radius:8px;padding:4px 10px}
+.bar{height:6px;background:var(--ln);border-radius:3px;margin:6px 0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pk)}
+.floors{display:flex;gap:6px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
+.floors::-webkit-scrollbar{display:none}
+.fl{flex:0 0 auto;min-width:54px;border:1px solid var(--ln);background:var(--card);border-radius:10px;padding:4px 6px;text-align:center}
+.fl b{display:block;font-size:16px}
+.fl span{font-size:11px;color:var(--sub)}
+.fl.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.fl.on span{color:#e6eeff}
+.fl.fin:not(.on){border-color:var(--pk)}
+.modes{display:flex;gap:0;margin:6px 0 2px;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.modes button{flex:1;border:0;background:var(--card);padding:8px}
+.modes button.on{background:var(--pk);color:#fff;font-weight:600}
+main{padding:10px 12px 40px}
+.row2{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px;color:var(--sub);gap:8px}
+.row2 label{display:flex;align-items:center;gap:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.room{border:1px solid var(--ln);background:var(--card);border-radius:10px;padding:6px 4px 7px;text-align:center}
+.room b{display:block;font-size:14px;margin-bottom:5px}
+.seg{display:flex;gap:1px;height:7px;padding:0 3px}
+.seg i{flex:1;background:var(--ln);border-radius:1px}
+.seg i.d{background:var(--pk)}
+.room.full{background:var(--pkbg);border-color:var(--pk)}
+.room.full b::after{content:" ✓";color:var(--ok)}
+.items{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.items::-webkit-scrollbar{display:none}
+.it{flex:0 0 auto;border:1px solid var(--ln);background:var(--card);border-radius:18px;padding:6px 12px;font-size:14px}
+.it.on{background:var(--pk);border-color:var(--pk);color:#fff;font-weight:600}
+.it small{opacity:.75;margin-left:4px}
+.big{border:1.5px solid var(--ln);background:var(--card);border-radius:10px;padding:14px 2px;text-align:center;font-size:16px;font-weight:600}
+.big.d{background:var(--pk);border-color:var(--pk);color:#fff}
+.toast{position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:40;background:#15803d;color:#fff;border-radius:12px;padding:10px 12px;display:none;align-items:center;gap:12px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.toast.show{display:flex}
+.toast.off{background:#b45309}
+.toast .tm b{font-size:32px;line-height:1.1;display:block}
+.toast .tm span{font-size:14px}
+.toast button{margin-left:auto;background:#fff;color:#111;border:0;border-radius:8px;padding:12px 14px;font-weight:700;flex:0 0 auto}
+.logbox{margin-top:12px;border-top:1px solid var(--ln);padding-top:8px}
+.logh{font-size:13px;font-weight:600;margin-bottom:4px}
+.lg{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid var(--ln);font-size:14px}
+.lg b{width:56px}
+.lg span{color:var(--sub);flex:1}
+.lg em{font-style:normal}
+.sel{display:flex;align-items:center;gap:10px;background:var(--pk);color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.sel span{font-size:12px;opacity:.85}
+.sel b{flex:1;font-size:20px}
+.sel em{font-style:normal;font-size:15px;font-weight:600}
+.big{position:relative;padding:8px 2px;line-height:1.2}
+.big .ty{display:block;font-size:11px;font-weight:400;opacity:.8}
+.big.d::after{content:"✓";position:absolute;top:3px;right:6px;font-size:11px}
+.room .ty{display:block;font-size:11px;color:var(--sub);margin:-3px 0 4px}
+.big.na{opacity:.3;background:transparent;border-style:dashed;font-weight:400;cursor:default}
+.acts{display:flex;gap:8px;margin-top:12px}
+.acts button{flex:1;border:1px solid var(--ln);background:var(--card);border-radius:10px;padding:9px;font-size:13px}
+.acts button.warn{border-color:#dc2626;color:#dc2626}
+.empty{color:var(--sub);text-align:center;padding:30px 0}
+.bk{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none}
+.bk.show{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:18px 18px 0 0;max-height:88vh;overflow:auto;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+.sh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sh h2{flex:1;margin:0;font-size:18px;text-align:center}
+.nv{border:1px solid var(--ln);background:var(--card);border-radius:10px;padding:8px 14px;font-size:16px}
+.chk{display:flex;align-items:center;width:100%;gap:12px;border:1.5px solid var(--ln);background:var(--card);border-radius:12px;padding:13px 14px;margin-bottom:7px;font-size:16px;text-align:left}
+.chk .bx{width:26px;height:26px;border:2px solid var(--sub);border-radius:7px;display:grid;place-items:center;font-size:18px;color:#fff;flex:0 0 auto}
+.chk.na{opacity:.35;border-style:dashed;background:transparent;cursor:default}
+.chk.d{background:var(--pkbg);border-color:var(--pk)}
+.chk.d .bx{background:var(--pk);border-color:var(--pk)}
+.close{width:100%;border:0;background:var(--ac);color:#fff;border-radius:12px;padding:12px;font-size:16px;margin-top:4px}
+textarea,input[type=text]{width:100%;border:1px solid var(--ln);border-radius:8px;padding:8px;background:var(--card);color:var(--tx);font:inherit}
+.set h3{font-size:14px;margin:14px 0 6px}
+.set .ir{display:flex;gap:6px;margin-bottom:6px}
+.set .ir button{border:1px solid var(--ln);background:var(--card);border-radius:8px;padding:0 12px}
+.note{font-size:12px;color:var(--sub)}
+</style>
+
+<header>
+  <div class="top"><h1>住戸チェック表</h1><span class="stat" id="save"></span><button class="gear" id="gear">設定</button></div>
+  <input type="text" id="who" maxlength="20" placeholder="あなたの名前(チェックした時間と一緒に記録されます)" style="margin-top:6px;padding:6px 8px;font-size:14px">
+  <div class="bar"><i id="allbar" style="width:0%"></i></div>
+  <div class="stat" id="alltxt"></div>
+  <div class="floors" id="floors"></div>
+  <div class="modes"><button id="m1" class="on">部屋ごと</button><button id="m2">項目ごと</button></div>
+</header>
+<main id="main"></main>
+
+<div class="toast" id="toast"></div>
+<div class="bk" id="bk"><div class="sheet" id="sheet"></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+var DEF_ITEMS=[["i0","弱電"],["i10","強電"],["i1","インターホン"],["i2","間仕切り施工状況"],["i3","先行配線"],["i4","先行墨出し"],["i5","LD墨出し"],["i6","置き床墨出し"],["i7","間仕切り"],["i8","開口後"],["i9","回路"]];
+var COUNTS={4:38,5:38,6:38,7:38,8:38,9:38,10:36,11:36,12:25,13:25,14:14};
+var FLOORS=[4,5,6,7,8,9,10,11,12,13,14];
+var LS="denki-site-v1";
+
+function defaults(){
+  var items=DEF_ITEMS.map(function(a){return {id:a[0],name:a[1]}});
+  var rooms={},skip={},types={},marks={};
+  FLOORS.forEach(function(f){var a=[];for(var i=1;i<=COUNTS[f];i++){var l=String((f+1)*100+i);a.push(l);var s=autoSkip(f,i);if(s.length)skip[f+":"+l]=s;var tp=typeOf(f,i);if(tp)types[f+":"+l]=tp;marks[f+":"+l]=markOf(f,i)}rooms[f]=a});
+  return {v:11,log:{},t:0,nid:11,items:items,rooms:rooms,done:{},skip:skip,types:types,marks:marks};
+}
+/* 号室の横に付ける文字(号室の下2桁で決定) */
+/* 担当業者は図面のたて一列で同じ。上の階は号室がずれるので、階ごとに号室の範囲を変える
+   四=四光電気 叶=カノウ電気 小=小嶋電気 明=明和電機 ユ=合同会社ユーエヌ */
+function markOf(f,n){
+  if(n<=6)return "四";
+  if(f<=9){
+    if(n<=15)return "叶";
+    if(n<=21)return "小";
+    if(n<=27)return "明";
+    return n>=37?"叶":"ユ";
+  }
+  if(n<=13)return "叶";
+  if(n<=19)return "小";
+  if(n<=25)return "明";
+  return n>=35?"叶":"ユ";
+}
+/* 部屋タイプ(住戸番号図の号室横の記号。写真から読み取り) */
+var T_N1=["C'","E北1","F'","C'","D'","I"];                       /* 01〜06号室 北棟(四光電気側) */
+var T_S_LO=["L","B","C","D","C","F","E南1","C","B","D","E南1","C","F","C","C","C","E南2","C2","B2","G","H"]; /* 4〜9階 07〜27 */
+var T_S_HI=["M","D","C","F","E南1","C","B","D","E南1","C","F","C","C","C","E南2","C2","B2","G","H"];          /* 10〜14階 07〜25 */
+var T_N2=["K","J","E北1","C'","E北2","C'","C'","C'","F'","C'","E北1"];                                        /* 北棟右側11部屋 */
+function typeOf(f,n){
+  if(n<=6)return T_N1[n-1];
+  if(f<=9){if(n<=27)return T_S_LO[n-7];return T_N2[n-28]||""}
+  if(n<=25)return T_S_HI[n-7]||"";
+  if(f<=11)return T_N2[n-26]||"";
+  return "";
+}
+/* 対象外ルール: i1=インターホン, i2=間仕切り施工状況 */
+function autoSkip(f,n){
+  var s=[];
+  var ph=f<=9?(n>=7&&n<=27):f<=13?(n>=8&&n<=25):(n>=8&&n<=14);
+  if(ph)s.push("i1");
+  var p=n<=4;
+  if(!p&&f<=11&&((n>=33&&n<=35)||n===37))p=true;
+  if(!p&&f<=9&&[9,10,13,14,15,18,19,20,21,22].indexOf(n)>=0)p=true;
+  if(!p&&f>=10&&[8,11,12,13,16,17,18,19,20].indexOf(n)>=0)p=true;
+  if(p){s.push("i2");s.push("i3")}
+  return s;
+}
+var S=defaults(), floor=4, mode=1, curItem=null, onlyTodo=false, curRoom=null, sheetEdit=false;
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function $(id){return document.getElementById(id)}
+function key(f,l){return f+":"+l}
+function has(f,l,id){var a=S.done[key(f,l)];return !!a&&a.indexOf(id)>=0}
+function ty(f,l){return S.types[key(f,l)]||""}
+function mk(f,l){return S.marks[key(f,l)]||""}
+function sub(f,l){var a=[ty(f,l),mk(f,l)].filter(Boolean).join(" ");return a||" "}
+function app(f,l,id){var a=S.skip[key(f,l)];return !a||a.indexOf(id)<0}
+function appItems(f,l){return S.items.filter(function(it){return app(f,l,it.id)})}
+function cnt(f,l){var n=0;appItems(f,l).forEach(function(it){if(has(f,l,it.id))n++});return n}
+function full(f,l){var a=appItems(f,l);return a.length>0&&cnt(f,l)===a.length}
+function floorStat(f){var t=0,d=0;S.rooms[f].forEach(function(l){t+=appItems(f,l).length;d+=cnt(f,l)});return {d:d,t:t,p:t?Math.round(d/t*100):0}}
+function itemStat(f,id){var n=0,t=0;S.rooms[f].forEach(function(l){if(app(f,l,id)){t++;if(has(f,l,id))n++}});return {n:n,t:t}}
+
+
+/* ---------- データ層(Firebase Firestore) ----------
+   チェック …… checks/f4 〜 checks/f14 (階ごとに1つ。{ "507_i0": {t:時刻, w:名前} } の形)
+   設定 ……… config/main (項目・部屋番号・対象外など) */
+var PASS="",fs=null,LOCAL=true;
+try{PASS=localStorage.getItem("denki-pass")||""}catch(e){}
+function setStatus(t){$("save").textContent=t}
+function normalize(x){
+  var b=defaults();
+  ["items","rooms","skip","types","marks"].forEach(function(k){if(!x[k])x[k]=b[k]});
+  FLOORS.forEach(function(f){if(!x.rooms[f]||!x.rooms[f].length)x.rooms[f]=b.rooms[f]});
+  x.nid=x.nid||x.items.length+1;
+  return x;
+}
+function cfgOnly(){return {v:S.v,nid:S.nid,items:S.items,rooms:S.rooms,skip:S.skip,types:S.types,marks:S.marks}}
+function applyCfg(c){var n=normalize(c);S.items=n.items;S.rooms=n.rooms;S.skip=n.skip;S.types=n.types;S.marks=n.marks;S.nid=n.nid}
+function askPass(){
+  $("sheet").innerHTML='<h2 style="margin:0 0 8px;font-size:17px">合言葉を入力</h2><p class="note">チェックを書き込むための合言葉です。管理者から聞いた合言葉を入れてください。</p><input type="text" id="pwin" autocomplete="off" autocapitalize="off" style="width:100%;border:1px solid var(--ln);border-radius:8px;padding:10px;background:var(--card);color:var(--tx);font:inherit;font-size:16px"><button class="close" id="pwok">決定</button>';
+  curRoom=null;$("bk").className="bk show";
+}
+function onErr(e){
+  if(e&&e.code==="permission-denied"){
+    PASS="";try{localStorage.removeItem("denki-pass")}catch(x){}
+    setStatus("合言葉が違います");askPass();
+  }else setStatus("保存できませんでした(通信を確認)");
+}
+function persist(){ /* 設定(項目・部屋・対象外)の保存 */
+  if(LOCAL){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}setStatus("この端末のみ保存");return}
+  setStatus("保存中…");
+  fs.collection("config").doc("main").set({json:JSON.stringify(cfgOnly()),t:Date.now(),_k:PASS}).then(function(){setStatus("同期済み")},onErr);
+}
+function writeChecks(f,ch){ /* ch: [{l,id,on,t,w}] */
+  if(LOCAL){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}return}
+  var d={_k:PASS};
+  ch.forEach(function(c){d[c.l+"_"+c.id]=c.on?{t:c.t,w:c.w}:firebase.firestore.FieldValue.delete()});
+  setStatus("保存中…");
+  fs.collection("checks").doc("f"+f).set(d,{merge:true}).then(function(){setStatus("同期済み")},onErr);
+}
+function floorSig(f){
+  var pre=f+":",o=[];
+  Object.keys(S.done).forEach(function(k){if(k.indexOf(pre)===0)o.push(k+"="+S.done[k].slice().sort().join(","))});
+  Object.keys(S.log).forEach(function(k){if(k.indexOf(pre)===0)o.push(k+"@"+S.log[k].t+S.log[k].w)});
+  return o.sort().join("|");
+}
+function applyFloor(f,data){
+  var pre=f+":";
+  Object.keys(S.done).forEach(function(k){if(k.indexOf(pre)===0)delete S.done[k]});
+  Object.keys(S.log).forEach(function(k){if(k.indexOf(pre)===0)delete S.log[k]});
+  Object.keys(data||{}).forEach(function(fk){
+    if(fk==="_k")return;
+    var j=fk.lastIndexOf("_");if(j<1)return;
+    var l=fk.slice(0,j),id=fk.slice(j+1),k=pre+l,v=data[fk]||{};
+    (S.done[k]=S.done[k]||[]).push(id);
+    S.log[k+"|"+id]={t:v.t||0,w:v.w||""};
+  });
+}
+function refresh(){
+  var it=document.querySelector(".items"),sl=it?it.scrollLeft:0,sy=window.scrollY;
+  render();
+  var it2=document.querySelector(".items");if(it2)it2.scrollLeft=sl;
+  window.scrollTo(0,sy);
+  if(curRoom&&$("bk").className.indexOf("show")>=0)drawSheet();
+}
+function startSync(){
+  fs.collection("checks").onSnapshot(function(snap){
+    var changed=false;
+    snap.docChanges().forEach(function(ch){
+      var f=parseInt(ch.doc.id.slice(1),10);if(!f)return;
+      var before=floorSig(f);
+      applyFloor(f,ch.type==="removed"?{}:ch.doc.data());
+      if(floorSig(f)!==before)changed=true;
+    });
+    if(changed)refresh();
+    setStatus(snap.metadata.fromCache?"オフライン(端末の記録を表示中)":"同期済み");
+  },function(){setStatus("同期エラー(通信を確認)")});
+  fs.collection("config").doc("main").onSnapshot(function(d){
+    if(d.exists){
+      var c=null;try{c=JSON.parse(d.data().json)}catch(e){}
+      if(c){var before=JSON.stringify(cfgOnly());applyCfg(c);if(JSON.stringify(cfgOnly())!==before)refresh()}
+    }else if(!d.metadata.fromCache){persist()} /* 初回だけ初期設定を保存 */
+  },function(){});
+}
+
+/* ---------- render ---------- */
+function renderHead(){
+  var T=0,D=0;
+  FLOORS.forEach(function(f){var s=floorStat(f);T+=s.t;D+=s.d});
+  $("allbar").style.width=(T?D/T*100:0)+"%";
+  $("alltxt").textContent="全体 "+D+" / "+T+"("+(T?Math.round(D/T*100):0)+"%)";
+  $("floors").innerHTML=FLOORS.map(function(f){
+    var s=floorStat(f);
+    return '<button class="fl'+(f===floor?' on':'')+(s.p===100?' fin':'')+'" data-f="'+f+'"><b>'+f+'F</b><span>'+s.p+'%</span></button>';
+  }).join("");
+  $("m1").className=mode===1?"on":"";$("m2").className=mode===2?"on":"";
+}
+function render(){
+  renderHead();
+  var rooms=S.rooms[floor], h="";
+  if(!S.items.length){$("main").innerHTML='<div class="empty">チェック項目がありません。設定から追加してください。</div>';return}
+  if(mode===1){
+    var list=rooms.filter(function(l){return !(onlyTodo&&full(floor,l))});
+    var fd=0;rooms.forEach(function(l){if(full(floor,l))fd++});
+    h+='<div class="row2"><span>'+floor+'階 完了 '+fd+' / '+rooms.length+'部屋</span><label><input type="checkbox" id="todo"'+(onlyTodo?' checked':'')+'>未完了のみ</label></div>';
+    h+='<div class="grid">'+list.map(function(l){
+      var seg=appItems(floor,l).map(function(it){return '<i'+(has(floor,l,it.id)?' class="d"':'')+'></i>'}).join("");
+      return '<button class="room'+(full(floor,l)?' full':'')+'" data-l="'+esc(l)+'"><b>'+esc(l)+'</b><span class="ty">'+esc(sub(floor,l))+'</span><div class="seg">'+seg+'</div></button>';
+    }).join("")+'</div>';
+    if(!list.length)h+='<div class="empty">この階はすべて完了 🎉</div>';
+  }else{
+    if(!curItem||!S.items.some(function(i){return i.id===curItem}))curItem=S.items[0].id;
+    h+='<div class="items">'+S.items.map(function(it){
+      var st=itemStat(floor,it.id);
+      return '<button class="it'+(it.id===curItem?' on':'')+'" data-i="'+it.id+'">'+esc(it.name)+'<small>'+st.n+'/'+st.t+'</small></button>';
+    }).join("")+'</div>';
+    var cur=S.items.filter(function(i){return i.id===curItem})[0],cs=itemStat(floor,curItem);
+    h+='<div class="sel"><span>選択中の項目</span><b>'+esc(cur.name)+'</b><em id="selcnt">'+cs.n+' / '+cs.t+'</em></div>';
+    h+='<div class="grid">'+rooms.map(function(l){
+      var tl='<small class="ty">'+esc(sub(floor,l))+'</small>';
+      if(!app(floor,l,curItem))return '<button class="big na" disabled>'+esc(l)+tl+'</button>';
+      return '<button class="big'+(has(floor,l,curItem)?' d':'')+'" data-l="'+esc(l)+'">'+esc(l)+tl+'</button>';
+    }).join("")+'</div>';
+    h+='<div id="logbox" class="logbox"></div>';
+    h+='<div class="acts"><button id="allon">この階・この項目を全部ON</button><button id="alloff" class="warn">全部OFF</button></div>';
+  }
+  $("main").innerHTML=h;
+  renderLog();
+}
+var tt=null,last=null;
+function toast(f,l,id,added){
+  last={f:f,l:l,id:id};
+  var it=S.items.filter(function(i){return i.id===id})[0],el=$("toast");
+  el.innerHTML='<div class="tm"><b>'+esc(l)+'</b><span>'+esc(it?it.name:"")+(added?' ✓ チェックしました':' のチェックを外しました')+'</span></div><button id="undo">元に戻す</button>';
+  el.className="toast show"+(added?"":" off");
+  clearTimeout(tt);tt=setTimeout(function(){el.className="toast"},5000);
+}
+function who(){var e=$("who");return e?e.value.trim():""}
+function fmt(t){var d=new Date(t);return (d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+function logSet(k,id,on){
+  if(on)S.log[k+"|"+id]={t:Date.now(),w:who()};else delete S.log[k+"|"+id];
+}
+function renderLog(){
+  var box=$("logbox");if(!box)return;
+  var rows=[];
+  S.rooms[floor].forEach(function(l){var e=S.log[key(floor,l)+"|"+curItem];if(e&&has(floor,l,curItem))rows.push({l:l,e:e})});
+  rows.sort(function(a,b){return b.e.t-a.e.t});
+  var h='<div class="logh">チェック履歴(この階・この項目) '+rows.length+'件</div>';
+  if(!rows.length)h+='<div class="note" style="padding:6px 2px">まだ記録がありません。これからチェックすると、時間と名前が残ります。</div>';
+  rows.slice(0,30).forEach(function(r){
+    h+='<div class="lg"><b>'+esc(r.l)+'</b><span>'+fmt(r.e.t)+'</span><em>'+esc(r.e.w||"名前なし")+'</em></div>';
+  });
+  box.innerHTML=h;
+}
+function toggle(f,l,id){
+  var k=key(f,l),a=S.done[k]||[],i=a.indexOf(id),on=i<0;
+  if(i>=0)a.splice(i,1);else a.push(id);
+  logSet(k,id,on);
+  if(a.length)S.done[k]=a;else delete S.done[k];
+  var e=S.log[k+"|"+id]||{t:0,w:""};
+  writeChecks(f,[{l:l,id:id,on:on,t:e.t,w:e.w}]);
+}
+function setAll(id,on){
+  var ch=[];
+  S.rooms[floor].forEach(function(l){
+    if(!app(floor,l,id))return;
+    var k=key(floor,l),a=S.done[k]||[],i=a.indexOf(id);
+    if(on&&i<0){a.push(id);logSet(k,id,true);var e=S.log[k+"|"+id];ch.push({l:l,id:id,on:true,t:e.t,w:e.w})}
+    if(!on&&i>=0){a.splice(i,1);logSet(k,id,false);ch.push({l:l,id:id,on:false})}
+    if(a.length)S.done[k]=a;else delete S.done[k];
+  });
+  if(ch.length)writeChecks(floor,ch);
+  render();
+}
+
+/* ---------- sheet ---------- */
+function openSheet(l){curRoom=l;sheetEdit=false;drawSheet();$("bk").className="bk show"}
+function closeSheet(){$("bk").className="bk";curRoom=null;sheetEdit=false;render()}
+function toggleSkip(f,l,id){
+  var k=key(f,l),a=S.skip[k]||[],i=a.indexOf(id);
+  if(i>=0)a.splice(i,1);else a.push(id);
+  if(a.length)S.skip[k]=a;else delete S.skip[k];
+  persist();
+}
+function drawSheet(){
+  var rooms=S.rooms[floor],ix=rooms.indexOf(curRoom);
+  var h='<div class="sh"><button class="nv" id="prv">◀</button><h2>'+esc(curRoom)+((ty(floor,curRoom)||mk(floor,curRoom))?' <small class="stat">'+esc((ty(floor,curRoom)?ty(floor,curRoom)+'タイプ ':'')+mk(floor,curRoom))+'</small>':'')+' <small class="stat">'+(sheetEdit?'対象外を編集中':cnt(floor,curRoom)+'/'+appItems(floor,curRoom).length)+'</small></h2><button class="nv" id="nxt">▶</button></div>';
+  if(sheetEdit){
+    h+='<p class="note">タップで「対象外」を切り替え(対象外の項目は表示されなくなります)</p>';
+    h+=S.items.map(function(it){
+      var a=app(floor,curRoom,it.id);
+      return '<button class="chk'+(a?' d':'')+'" data-s="'+it.id+'"><span class="bx">'+(a?'✓':'')+'</span>'+esc(it.name)+(a?'':' <small class="stat">(対象外)</small>')+'</button>';
+    }).join("");
+    h+='<button class="close" id="skdone">編集を終わる</button>';
+  }else{
+    h+=S.items.map(function(it){
+      if(!app(floor,curRoom,it.id))return '<button class="chk na" disabled><span class="bx"></span>'+esc(it.name)+' <small class="stat">(対象外)</small></button>';
+      var d=has(floor,curRoom,it.id),e=S.log[key(floor,curRoom)+"|"+it.id];
+      var inf=d&&e?'<small class="stat" style="margin-left:auto;text-align:right">'+fmt(e.t)+(e.w?'<br>'+esc(e.w):'')+'</small>':'';
+      return '<button class="chk'+(d?' d':'')+'" data-i="'+it.id+'"><span class="bx">'+(d?'✓':'')+'</span>'+esc(it.name)+inf+'</button>';
+    }).join("");
+    h+='<button class="close" id="cls">閉じる</button>';
+    h+='<button class="close" id="skedit" style="background:var(--card);color:var(--sub);border:1px solid var(--ln);font-size:13px;padding:8px">この部屋の対象外項目を編集</button>';
+  }
+  $("sheet").innerHTML=h;
+  $("prv").style.visibility=ix>0?"visible":"hidden";
+  $("nxt").style.visibility=ix<rooms.length-1?"visible":"hidden";
+}
+/* ---------- settings ---------- */
+function openSettings(){
+  var h='<div class="set"><div class="sh"><h2>設定</h2></div>';
+  h+='<h3>チェック項目(名前を直して「保存」)</h3>';
+  h+=S.items.map(function(it,i){return '<div class="ir"><input type="text" data-n="'+it.id+'" value="'+esc(it.name)+'"><button data-del="'+it.id+'">削除</button></div>'}).join("");
+  h+='<div class="ir"><input type="text" id="newitem" placeholder="項目を追加"><button id="addit">追加</button></div>';
+  h+='<h3>'+floor+'階の部屋番号・タイプ・横の文字(1行に1部屋: 「507 L ユ」の形)</h3>';
+  h+='<textarea id="roomtx" rows="10">'+esc(S.rooms[floor].map(function(l){var t=ty(floor,l),m=mk(floor,l);return l+(t||m?" "+(t||"-"):"")+(m?" "+m:"")}).join("\n"))+'</textarea>';
+  h+='<p class="note">番号・タイプ・横の文字をスペースで区切ります。タイプがなくて文字だけあるときは、タイプを「-」にします(例: 「1301 - 四」)。番号を変えるとその部屋のチェック記録は引き継がれません(同じ番号なら残ります)。</p>';
+  h+='<button class="close" id="savest">保存</button><button class="close" id="cancst" style="background:var(--card);color:var(--tx);border:1px solid var(--ln)">キャンセル</button></div>';
+  $("sheet").innerHTML=h;curRoom=null;$("bk").className="bk show";
+}
+function saveSettings(){
+  var inputs=document.querySelectorAll("[data-n]");
+  Array.prototype.forEach.call(inputs,function(el){
+    var it=S.items.filter(function(x){return x.id===el.getAttribute("data-n")})[0];
+    var v=el.value.trim();if(it&&v)it.name=v;
+  });
+  var lines=$("roomtx").value.split(/\n/),rs=[],seen={},tys={},mks={};
+  lines.forEach(function(ln){
+    var p=ln.trim().split(/\s+/);var l=p[0];
+    if(!l||seen[l])return;
+    seen[l]=1;rs.push(l);
+    if(p[1]&&p[1]!=="-")tys[l]=p[1];
+    if(p[2])mks[l]=p.slice(2).join(" ");
+  });
+  if(rs.length){
+    S.rooms[floor].forEach(function(l){delete S.types[key(floor,l)];delete S.marks[key(floor,l)]});
+    S.rooms[floor]=rs;
+    rs.forEach(function(l){if(tys[l])S.types[key(floor,l)]=tys[l];if(mks[l])S.marks[key(floor,l)]=mks[l]});
+  }
+  persist();$("bk").className="bk";render();
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click",function(e){
+  var t=e.target.closest("button,input");if(!t)return;
+  if(t.id==="gear"){openSettings();return}
+  if(t.id==="pwok"){var pv=$("pwin").value.trim();if(pv){PASS=pv;try{localStorage.setItem("denki-pass",pv)}catch(x){}$("bk").className="bk";setStatus("合言葉を設定しました")}return}
+  if(t.id==="m1"){mode=1;render();return}
+  if(t.id==="m2"){mode=2;render();return}
+  if(t.classList.contains("fl")){floor=+t.getAttribute("data-f");render();window.scrollTo(0,0);return}
+  if(t.id==="todo"){onlyTodo=t.checked;render();return}
+  if(t.id==="allon"){setAll(curItem,true);return}
+  if(t.id==="alloff"){
+    if(t.getAttribute("data-c")){setAll(curItem,false)}else{t.setAttribute("data-c","1");t.textContent="もう一度押すと全部OFF";setTimeout(function(){var b=$("alloff");if(b){b.removeAttribute("data-c");b.textContent="全部OFF"}},2500)}
+    return;
+  }
+  if(t.classList.contains("it")){curItem=t.getAttribute("data-i");render();return}
+  if(t.id==="undo"){
+    if(last){toggle(last.f,last.l,last.id);last=null}
+    $("toast").className="toast";clearTimeout(tt);
+    render();if(curRoom)drawSheet();
+    return;
+  }
+  if(t.classList.contains("big")){var rl=t.getAttribute("data-l");toggle(floor,rl,curItem);t.classList.toggle("d");renderHead();toast(floor,rl,curItem,has(floor,rl,curItem));
+    var it=document.querySelector('.it[data-i="'+curItem+'"] small');if(it){var st=itemStat(floor,curItem);it.textContent=st.n+"/"+st.t}
+    var sc=$("selcnt");if(sc){var s2=itemStat(floor,curItem);sc.textContent=s2.n+" / "+s2.t}
+    renderLog();return}
+  if(t.classList.contains("room")){openSheet(t.getAttribute("data-l"));return}
+  if(t.classList.contains("chk")){
+    if(t.hasAttribute("data-s"))toggleSkip(floor,curRoom,t.getAttribute("data-s"));
+    else{var ii=t.getAttribute("data-i");toggle(floor,curRoom,ii);toast(floor,curRoom,ii,has(floor,curRoom,ii))}
+    drawSheet();return}
+  if(t.id==="skedit"){sheetEdit=true;drawSheet();return}
+  if(t.id==="skdone"){sheetEdit=false;drawSheet();return}
+  if(t.id==="cls"){closeSheet();return}
+  if(t.id==="prv"||t.id==="nxt"){var r=S.rooms[floor],i=r.indexOf(curRoom)+(t.id==="nxt"?1:-1);if(r[i]){curRoom=r[i];drawSheet()}return}
+  if(t.id==="savest"){saveSettings();return}
+  if(t.id==="cancst"){$("bk").className="bk";return}
+  if(t.id==="addit"){var v=$("newitem").value.trim();if(v){S.items.push({id:"i"+(S.nid++),name:v});persist();openSettings()}return}
+  if(t.hasAttribute&&t.hasAttribute("data-del")){
+    if(t.getAttribute("data-c")){S.items=S.items.filter(function(x){return x.id!==t.getAttribute("data-del")});persist();openSettings()}
+    else{t.setAttribute("data-c","1");t.textContent="本当に?"}
+    return;
+  }
+});
+$("bk").addEventListener("click",function(e){if(e.target.id==="bk"){if(curRoom)closeSheet();else{$("bk").className="bk"}}});
+
+/* ---------- boot ---------- */
+setStatus("読み込み中…");
+try{$("who").value=localStorage.getItem("denki-who")||""}catch(e){}
+$("who").addEventListener("input",function(){try{localStorage.setItem("denki-who",$("who").value.trim())}catch(e){}});
+var cfg=window.FIREBASE_CONFIG;
+if(cfg&&cfg.projectId&&String(cfg.projectId).indexOf("YOUR_")!==0&&window.firebase){
+  try{
+    firebase.initializeApp(cfg);
+    fs=firebase.firestore();
+    fs.enablePersistence({synchronizeTabs:true}).catch(function(){});
+    LOCAL=false;
+  }catch(e){LOCAL=true}
+}
+if(LOCAL){
+  /* Firebase未設定のときは、この端末だけで動く(試用) */
+  try{var raw=localStorage.getItem(LS);if(raw){var x=JSON.parse(raw);applyCfg(x);S.done=x.done||{};S.log=x.log||{}}}catch(e){}
+  setStatus("Firebase未設定(この端末のみ保存)");
+  render();
+}else{
+  render();
+  if(!PASS)askPass();
+  startSync();
+}
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+})();
+</script>
+</body>
+</html>
