@@ -32,6 +32,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   #prt .tb{display:none}
   body{background:#fff;color:#000}
   @page{size:A4 portrait;margin:8mm}
+  #prt table{min-width:0;width:100%}
+  #prt .tw{overflow:visible}
 }
 #prt .pg{page-break-after:always;font-family:-apple-system,"Hiragino Sans",sans-serif;color:#000}
 #prt .pg:last-child{page-break-after:auto}
@@ -40,15 +42,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 #prt table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:8pt}
 #prt th,#prt td{border:.4mm solid #444;text-align:center;padding:0;height:4.8mm;line-height:1}
 #prt th{background:#eee;height:auto;padding:1mm 0;font-weight:600}
-#prt th.v{-webkit-writing-mode:vertical-rl;writing-mode:vertical-rl;letter-spacing:.5mm;font-size:8pt;height:26mm;white-space:nowrap;overflow:hidden}
+#prt th.v{-webkit-writing-mode:vertical-rl;writing-mode:vertical-rl;letter-spacing:.5mm;font-size:8pt;height:30mm;white-space:nowrap;overflow:hidden}
 #prt th.v span{display:inline-block;-webkit-writing-mode:vertical-rl;writing-mode:vertical-rl}
 #prt td.na{background:#ddd;color:#777}
 #prt td.ok{font-weight:700}
 #prt tr.fl td{background:#fde4f0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #prt th,#prt td.na{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#prt td.l{font-weight:700;width:12mm}
-#prt td.t{width:15mm;font-size:7.5pt}
-#prt td.c{width:12mm;font-size:7.5pt}
+#prt td.l{font-weight:700}
+#prt td.t{font-size:6.5pt;overflow:hidden;white-space:nowrap}
+#prt td.c{font-size:7pt}
+#prt .tw{overflow-x:auto}
+#prt table{min-width:520px}
 #prt .foot{font-size:8pt;margin-top:2mm}
 </style>
 </head>
@@ -251,7 +255,8 @@ function prtFloor(f){
   var h='<div class="pg"><h2>'+f+'階 電気チェック表</h2>';
   var st=floorStat(f);
   h+='<div class="meta">出力 '+now.getFullYear()+'/'+(now.getMonth()+1)+'/'+now.getDate()+' '+pad2(now.getHours())+':'+pad2(now.getMinutes())+' ／ 進捗 '+st.d+' / '+st.t+'('+st.p+'%) ／ ○=済 空欄=未 灰=対象外</div>';
-  h+='<table><thead><tr><th>号室</th><th>タイプ</th>';
+  var n=S.items.length,iw=(79/Math.max(n,1)).toFixed(2);
+  h+='<div class="tw"><table><colgroup><col style="width:6.5%"><col style="width:8.5%">'+S.items.map(function(){return '<col style="width:'+iw+'%">'}).join("")+'<col style="width:6%"></colgroup><thead><tr><th>号室</th><th>タイプ</th>';
   S.items.forEach(function(it){h+='<th class="v"><span>'+esc(it.name)+'</span></th>'});
   h+='<th>完了</th></tr></thead><tbody>';
   S.rooms[f].forEach(function(l){
@@ -264,7 +269,7 @@ function prtFloor(f){
     });
     h+='<td class="c">'+cnt(f,l)+'/'+a.length+'</td></tr>';
   });
-  h+='</tbody></table>';
+  h+='</tbody></table></div>';
   var nm=Object.keys(ws);
   var mms=S.rooms[f].filter(function(l){return S.memo[key(f,l)]}).map(function(l){return esc(l)+': '+esc(S.memo[key(f,l)].x)});
   if(mms.length)h+='<div class="foot">メモ — '+mms.join(' ／ ')+'</div>';
@@ -273,6 +278,7 @@ function prtFloor(f){
 }
 function openPrint(){
   var h='<div class="set"><div class="sh"><h2>印刷 / PDF</h2></div><p class="note">押すと印刷画面が開きます。PDFにするときは、印刷画面で2本の指で広げ、右下の共有ボタンから「ファイルに保存」やメール送信ができます。</p>';
+  h+='<button class="close" id="xlsxex" style="background:var(--card);color:var(--tx);border:1px solid var(--ln)">Excel(.xlsx)で書き出す</button>';
   h+='<button class="close" id="prt1">'+floor+'階だけ</button><button class="close" id="prtall" style="background:var(--card);color:var(--tx);border:1px solid var(--ln)">全階(4〜14階)</button>';
   h+='<button class="close" id="cancst" style="background:var(--card);color:var(--sub);border:1px solid var(--ln)">閉じる</button></div>';
   $("sheet").innerHTML=h;curRoom=null;$("bk").className="bk show";
@@ -453,6 +459,62 @@ function openAllTodo(){
   h+='<button class="close" id="cancst" style="background:var(--card);color:var(--tx);border:1px solid var(--ln);margin-top:12px">閉じる</button></div>';
   $("sheet").innerHTML=h;curRoom=null;$("bk").className="bk show";
 }
+function saveBlob(blob,nm,type){
+  try{var file=new File([blob],nm,{type:type});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:nm}).catch(function(){});return}}catch(e){}
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1000);
+}
+function loadXlsx(cb){
+  if(window.XLSX)return cb();
+  toast0("Excel用の部品を読み込み中…");
+  var sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js";
+  sc.onload=function(){cb()};sc.onerror=function(){toast0("読み込めませんでした。通信を確認してください")};
+  document.head.appendChild(sc);
+}
+function exportXlsx(){loadXlsx(function(){
+  var X=window.XLSX,wb=X.utils.book_new(),d=new Date();
+  var bd={top:{style:"thin",color:{rgb:"888888"}},bottom:{style:"thin",color:{rgb:"888888"}},left:{style:"thin",color:{rgb:"888888"}},right:{style:"thin",color:{rgb:"888888"}}};
+  function C(v,o){o=o||{};var st={border:bd,alignment:{horizontal:o.left?"left":"center",vertical:"center",wrapText:!!o.wrap},font:{bold:!!o.b,sz:11}};
+    if(o.fc)st.font.color={rgb:o.fc};if(o.bg)st.fill={patternType:"solid",fgColor:{rgb:o.bg}};
+    return {v:v,t:typeof v==="number"?"n":"s",s:st}}
+  var sm=[["階","済","全体","進捗","完了した部屋"].map(function(t){return C(t,{b:1,bg:"DDDDDD"})})];
+  var TT=0,DD=0;
+  FLOORS.forEach(function(f){var st=floorStat(f),fd=0;S.rooms[f].forEach(function(l){if(full(f,l))fd++});TT+=st.t;DD+=st.d;
+    sm.push([C(f+"階"),C(st.d),C(st.t),C(st.p+"%",{bg:st.p===100?"DCFCE7":undefined}),C(fd+" / "+S.rooms[f].length)])});
+  sm.push([C("全体",{b:1}),C(DD,{b:1}),C(TT,{b:1}),C((TT?Math.round(DD/TT*100):0)+"%",{b:1}),C("")]);
+  var ws0=X.utils.aoa_to_sheet(sm);ws0["!cols"]=[{wch:8},{wch:8},{wch:8},{wch:8},{wch:16}];
+  X.utils.book_append_sheet(wb,ws0,"まとめ");
+  FLOORS.forEach(function(f){
+    var hd=["号室","タイプ","担当"].concat(S.items.map(function(i){return i.name})).concat(["完了","メモ"]);
+    var rows=[hd.map(function(t){return C(t,{b:1,bg:"DDDDDD",wrap:1})})];
+    S.rooms[f].forEach(function(l){
+      var fu=full(f,l),bg=fu?"FDE4F0":undefined,m=S.memo[key(f,l)];
+      var r=[C(l,{b:1,bg:bg}),C(ty(f,l),{bg:bg}),C(mk(f,l),{bg:bg})];
+      S.items.forEach(function(it){
+        if(!app(f,l,it.id))r.push(C("—",{bg:"DDDDDD",fc:"777777"}));
+        else if(has(f,l,it.id))r.push(C("○",{b:1,bg:bg}));
+        else r.push(C("",{bg:bg}));
+      });
+      r.push(C(cnt(f,l)+"/"+appItems(f,l).length,{bg:bg}));r.push(C(m?m.x:"",{left:1,bg:bg,wrap:1}));
+      rows.push(r);
+    });
+    var ws=X.utils.aoa_to_sheet(rows);
+    ws["!cols"]=[{wch:7},{wch:9},{wch:6}].concat(S.items.map(function(){return {wch:9}})).concat([{wch:7},{wch:28}]);
+    ws["!rows"]=[{hpt:34}];
+    X.utils.book_append_sheet(wb,ws,f+"階");
+  });
+  var lg=[["階","号室","項目","チェック時間","チェックした人"].map(function(t){return C(t,{b:1,bg:"DDDDDD"})})],all=[];
+  FLOORS.forEach(function(f){S.rooms[f].forEach(function(l){S.items.forEach(function(it){
+    var g=S.log[key(f,l)+"|"+it.id];if(g&&has(f,l,it.id))all.push({f:f,l:l,n:it.name,t:g.t,w:g.w})})})});
+  all.sort(function(a,b){return b.t-a.t});
+  all.forEach(function(r){lg.push([C(r.f+"階"),C(r.l),C(r.n),C(r.t?new Date(r.t).toLocaleString("ja-JP"):""),C(r.w||"",{left:1})])});
+  var wl=X.utils.aoa_to_sheet(lg);wl["!cols"]=[{wch:7},{wch:7},{wch:18},{wch:20},{wch:14}];
+  X.utils.book_append_sheet(wb,wl,"履歴");
+  var out=X.write(wb,{bookType:"xlsx",type:"array"});
+  var mt="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  var nm="住戸チェック_"+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+".xlsx";
+  saveBlob(new Blob([out],{type:mt}),nm,mt);
+})}
 function csvq(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function exportCsv(){
   var rows=[["階","号室","タイプ","担当","項目","状態","チェック時間","チェックした人","メモ"]];
@@ -554,7 +616,7 @@ function openSettings(){
   h+='<h3>'+floor+'階の部屋番号・タイプ・横の文字(1行に1部屋: 「507 L ユ」の形)</h3>';
   h+='<textarea id="roomtx" rows="10">'+esc(S.rooms[floor].map(function(l){var t=ty(floor,l),m=mk(floor,l);return l+(t||m?" "+(t||"-"):"")+(m?" "+m:"")}).join("\n"))+'</textarea>';
   h+='<p class="note">番号・タイプ・横の文字をスペースで区切ります。タイプがなくて文字だけあるときは、タイプを「-」にします(例: 「1301 - 四」)。番号を変えるとその部屋のチェック記録は引き継がれません(同じ番号なら残ります)。</p>';
-  h+='<h3>バックアップ</h3><button class="close" id="csvex" style="background:var(--card);color:var(--tx);border:1px solid var(--ln)">全データをCSVで書き出す(共有/保存)</button><p class="note">全階・全項目の状態、チェック時間、チェックした人、メモを書き出します。ExcelやNumbersで開けます。</p>';
+  h+='<h3>バックアップ / Excel</h3><button class="close" id="xlsxex">Excel(.xlsx)で書き出す(階ごとのシート)</button><button class="close" id="csvex" style="background:var(--card);color:var(--tx);border:1px solid var(--ln)">全データをCSVで書き出す(共有/保存)</button><p class="note">全階・全項目の状態、チェック時間、チェックした人、メモを書き出します。ExcelやNumbersで開けます。</p>';
   h+='<button class="close" id="savest">保存</button><button class="close" id="cancst" style="background:var(--card);color:var(--tx);border:1px solid var(--ln)">キャンセル</button></div>';
   $("sheet").innerHTML=h;curRoom=null;$("bk").className="bk show";
 }
@@ -598,6 +660,7 @@ document.addEventListener("click",function(e){
   if(t.dataset&&t.dataset.ml){openSheet(t.dataset.ml);return}
   if(t.dataset&&t.dataset.gf){floor=parseInt(t.dataset.gf,10);$("bk").className="bk";curRoom=null;render();window.scrollTo(0,0);if(mode===1)openSheet(t.dataset.gl);return}
   if(t.id==="csvex"){exportCsv();return}
+  if(t.id==="xlsxex"){exportXlsx();return}
   if(t.id==="prtgo"){try{window.print()}catch(x){}return}
   if(t.id==="prtx"){$("prt").classList.remove("show");return}
   if(t.id==="prt1"){doPrint([floor]);return}
