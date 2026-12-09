@@ -72,7 +72,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6p
 .fl.fin:not(.on) span{color:#15803d;font-weight:700}
 .fl.fin.on{background:var(--ok);border-color:var(--ok)}
 @media (prefers-color-scheme:dark){.fl.fin:not(.on){background:rgba(74,222,128,.18)}.fl.fin:not(.on) span{color:#4ade80}}
-.room{position:relative}.mm{position:absolute;right:3px;top:1px;font-size:11px;font-style:normal}
+.room,.big{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.memolist{margin-top:10px}.memolist .ml{display:flex;gap:8px;width:100%;text-align:left;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px}.memolist .ml b{flex:0 0 auto}.memolist .ml span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub)}.mm{position:absolute;right:3px;top:1px;font-size:11px;font-style:normal}
 .modes{display:flex;gap:0;margin:6px 0 2px;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
 .modes button{flex:1;border:0;background:var(--card);padding:8px}
 .modes button.on{background:var(--ac);color:#fff;font-weight:600}
@@ -96,6 +96,7 @@ main{padding:10px 12px 40px}
 .big.d{background:var(--pk);border-color:var(--pk);color:#fff}
 .toast{position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:40;background:#15803d;color:#fff;border-radius:12px;padding:10px 12px;display:none;align-items:center;gap:12px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
 .toast.show{display:flex}
+.toast{touch-action:none;transition:transform .18s,opacity .18s}
 .toast.off{background:#b45309}
 .toast .tm b{font-size:32px;line-height:1.1;display:block}
 .toast .tm span{font-size:14px}
@@ -414,9 +415,11 @@ function render(){
     h+='<div class="row2"><label><input type="checkbox" id="todo2"'+(onlyTodo2?' checked':'')+'>未チェックのみ表示</label><button id="alltodo" class="gear" style="padding:3px 8px;font-size:12px">全階の未チェック</button></div>';
     h+='<div class="grid">'+rooms.filter(function(l){return !(onlyTodo2&&(!app(floor,l,curItem)||has(floor,l,curItem)))}).map(function(l){
       var tl='<small class="ty">'+esc(sub(floor,l))+'</small>';
-      if(!app(floor,l,curItem))return '<button class="big na" disabled>'+esc(l)+tl+'</button>';
-      return '<button class="big'+(has(floor,l,curItem)?' d':'')+'" data-l="'+esc(l)+'">'+esc(l)+tl+'</button>';
+      if(!app(floor,l,curItem))return '<button class="big na" disabled>'+(S.memo[key(floor,l)]?'<i class="mm">📝</i>':'')+esc(l)+tl+'</button>';
+      return '<button class="big'+(has(floor,l,curItem)?' d':'')+'" data-l="'+esc(l)+'">'+(S.memo[key(floor,l)]?'<i class="mm">📝</i>':'')+esc(l)+tl+'</button>';
     }).join("")+'</div>';
+    var ml=rooms.filter(function(l){return S.memo[key(floor,l)]});
+    h+='<div class="memolist"><div class="note">📝 メモ(部屋を<b>長押し</b>するとメモを書けます)'+(ml.length?' — この階 '+ml.length+'件':'')+'</div>'+ml.map(function(l){return '<button class="ml" data-ml="'+esc(l)+'"><b>'+esc(l)+'</b><span>'+esc(S.memo[key(floor,l)].x)+'</span></button>'}).join("")+'</div>';
     h+='<div id="logbox" class="logbox"></div>';
     h+='<div class="acts"><button id="allon">この階・この項目を全部ON</button><button id="alloff" class="warn">全部OFF</button></div>';
   }
@@ -587,6 +590,7 @@ document.addEventListener("click",function(e){
     toast0(x?"メモを保存しました":"メモを消しました");render();drawSheet();return;
   }
   if(t.id==="alltodo"){openAllTodo();return}
+  if(t.dataset&&t.dataset.ml){openSheet(t.dataset.ml);return}
   if(t.dataset&&t.dataset.gf){floor=parseInt(t.dataset.gf,10);$("bk").className="bk";curRoom=null;render();window.scrollTo(0,0);if(mode===1)openSheet(t.dataset.gl);return}
   if(t.id==="csvex"){exportCsv();return}
   if(t.id==="prtgo"){try{window.print()}catch(x){}return}
@@ -643,6 +647,37 @@ $("bk").addEventListener("click",function(e){if(e.target.id==="bk"){if(curRoom)c
 /* ---------- boot ---------- */
 setStatus("読み込み中…");
 try{$("who").value=localStorage.getItem("denki-who")||""}catch(e){}
+(function(){
+  var el=$("toast"),sx=0,sy=0,dx=0,dy=0,on=false,moved=false;
+  el.addEventListener("touchstart",function(e){var t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=dy=0;on=true;moved=false;el.style.transition="none"},{passive:true});
+  el.addEventListener("touchmove",function(e){if(!on)return;var t=e.touches[0];dx=t.clientX-sx;dy=t.clientY-sy;
+    if(Math.abs(dx)>8||Math.abs(dy)>8)moved=true;
+    if(Math.abs(dx)>Math.abs(dy)){el.style.transform="translateX("+dx+"px)"}else{el.style.transform="translateY("+Math.min(dy,0)+"px)"}
+    el.style.opacity=String(Math.max(.3,1-Math.max(Math.abs(dx),-dy)/200))},{passive:true});
+  el.addEventListener("touchend",function(){if(!on)return;on=false;el.style.transition="";
+    var horiz=Math.abs(dx)>Math.abs(dy);
+    if((horiz&&Math.abs(dx)>50)||(!horiz&&dy<-25)){
+      el.style.transform=horiz?"translateX("+(dx>0?400:-400)+"px)":"translateY(-120px)";el.style.opacity="0";
+      setTimeout(function(){el.className="toast";el.style.transform="";el.style.opacity="";clearTimeout(tt)},180);
+    }else{el.style.transform="";el.style.opacity=""}
+  });
+  /* 払った直後に押しっぱなしの「元に戻す」が反応しないようにする */
+  el.addEventListener("click",function(e){if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+})();
+(function(){
+  var lt=null,sx=0,sy=0,fired=0,sup=false,m=$("main");
+  m.addEventListener("touchstart",function(e){
+    var b=e.target.closest(".big");if(!b||b.disabled)return;
+    var t=e.touches[0];sx=t.clientX;sy=t.clientY;
+    clearTimeout(lt);lt=setTimeout(function(){lt=null;fired=Date.now();if(navigator.vibrate)try{navigator.vibrate(30)}catch(x){}openSheet(b.getAttribute("data-l"))},550);
+  },{passive:true});
+  m.addEventListener("touchmove",function(e){var t=e.touches[0];if(lt&&(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10)){clearTimeout(lt);lt=null}},{passive:true});
+  ["touchend","touchcancel"].forEach(function(n){m.addEventListener(n,function(){if(lt){clearTimeout(lt);lt=null}if(fired){sup=true;setTimeout(function(){sup=false;fired=0},350)}},{passive:true})});
+  document.addEventListener("touchstart",function(){sup=false},{passive:true,capture:true});
+  m.addEventListener("contextmenu",function(e){if(e.target.closest(".big"))e.preventDefault()});
+  /* 長押しで開いた直後の指離しでチェックが入らないようにする */
+  document.addEventListener("click",function(e){if(sup&&e.target.closest&&e.target.closest("#main")){e.stopPropagation();e.preventDefault();sup=false;fired=0}},true);
+})();
 var whoT=null;
 $("who").addEventListener("input",function(){try{localStorage.setItem("denki-who",$("who").value.trim())}catch(e){}clearTimeout(whoT);whoT=setTimeout(touchMember,1500)});
 var cfg=window.FIREBASE_CONFIG;
