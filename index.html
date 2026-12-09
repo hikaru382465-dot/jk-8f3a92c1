@@ -72,6 +72,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6p
 .fl.fin:not(.on) span{color:#15803d;font-weight:700}
 .fl.fin.on{background:var(--ok);border-color:var(--ok)}
 @media (prefers-color-scheme:dark){.fl.fin:not(.on){background:rgba(74,222,128,.18)}.fl.fin:not(.on) span{color:#4ade80}}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px;font-size:11px;color:var(--sub)}.legend span{display:flex;align-items:center;gap:4px}.legend i{width:12px;height:8px;border-radius:2px;display:inline-block}.legend .lgn{margin-left:auto}
 .room,.big{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.memolist{margin-top:10px}.memolist .ml{display:flex;gap:8px;width:100%;text-align:left;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px}.memolist .ml b{flex:0 0 auto}.memolist .ml span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub)}.mm{position:absolute;right:3px;top:1px;font-size:11px;font-style:normal}
 .modes{display:flex;gap:0;margin:6px 0 2px;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
 .modes button{flex:1;border:0;background:var(--card);padding:8px}
@@ -82,7 +83,7 @@ main{padding:10px 12px 40px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
 .room{border:1px solid var(--ln);background:var(--card);border-radius:10px;padding:6px 4px 7px;text-align:center}
 .room b{display:block;font-size:14px;margin-bottom:5px}
-.seg{display:flex;gap:1px;height:7px;padding:0 3px}
+.seg{display:flex;gap:2px;height:10px;padding:0 3px}
 .seg i{flex:1;background:var(--ln);border-radius:1px}
 .seg i.d{background:var(--pk)}
 .room.full{background:var(--pkbg);border-color:var(--pk)}
@@ -221,6 +222,9 @@ function app(f,l,id){var a=S.skip[key(f,l)];return !a||a.indexOf(id)<0}
 function appItems(f,l){return S.items.filter(function(it){return app(f,l,it.id)})}
 function cnt(f,l){var n=0;appItems(f,l).forEach(function(it){if(has(f,l,it.id))n++});return n}
 function full(f,l){var a=appItems(f,l);return a.length>0&&cnt(f,l)===a.length}
+var ICOL={i0:"#3b82f6",i10:"#ef4444",i1:"#f59e0b",i2:"#10b981",i3:"#8b5cf6",i4:"#ec4899",i5:"#14b8a6",i6:"#84cc16",i7:"#f97316",i8:"#06b6d4",i9:"#a16207"};
+var XCOL=["#6366f1","#d946ef","#0ea5e9","#65a30d","#e11d48","#0d9488"];
+function icol(id){if(ICOL[id])return ICOL[id];var n=parseInt(String(id).replace(/\D/g,""),10)||0;return XCOL[n%XCOL.length]}
 function floorStat(f){var t=0,d=0;S.rooms[f].forEach(function(l){t+=appItems(f,l).length;d+=cnt(f,l)});return {d:d,t:t,p:t?Math.round(d/t*100):0}}
 function itemStat(f,id){var n=0,t=0;S.rooms[f].forEach(function(l){if(app(f,l,id)){t++;if(has(f,l,id))n++}});return {n:n,t:t}}
 
@@ -399,8 +403,9 @@ function render(){
     var list=rooms.filter(function(l){return !(onlyTodo&&full(floor,l))});
     var fd=0;rooms.forEach(function(l){if(full(floor,l))fd++});
     h+='<div class="row2"><span>'+floor+'階 完了 '+fd+' / '+rooms.length+'部屋</span><label><input type="checkbox" id="todo"'+(onlyTodo?' checked':'')+'>未完了のみ</label><button id="alltodo" class="gear" style="padding:3px 8px;font-size:12px">全階の未完了</button></div>';
+    h+='<div class="legend">'+S.items.map(function(it){return '<span><i style="background:'+icol(it.id)+'"></i>'+esc(it.name)+'</span>'}).join("")+'<span class="lgn">色なし=未チェック</span></div>';
     h+='<div class="grid">'+list.map(function(l){
-      var seg=appItems(floor,l).map(function(it){return '<i'+(has(floor,l,it.id)?' class="d"':'')+'></i>'}).join("");
+      var seg=appItems(floor,l).map(function(it){return has(floor,l,it.id)?'<i class="d" style="background:'+icol(it.id)+'"></i>':'<i></i>'}).join("");
       return '<button class="room'+(full(floor,l)?' full':'')+'" data-l="'+esc(l)+'">'+(S.memo[key(floor,l)]?'<i class="mm">📝</i>':'')+'<b>'+esc(l)+'</b><span class="ty">'+esc(sub(floor,l))+'</span><div class="seg">'+seg+'</div></button>';
     }).join("")+'</div>';
     if(!list.length)h+='<div class="empty">この階はすべて完了 🎉</div>';
