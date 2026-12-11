@@ -81,7 +81,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6p
 .calg button{border:1px solid var(--ln);background:var(--card);color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 0;font-size:13px}
 .calg button b{font-size:12px;color:var(--ac)}.calg button.td{border-color:var(--ac);border-width:2px}.calg button.sel{outline:3px solid var(--ac)}
 .calg .sun{color:#ef4444}.calg .sat{color:#3b82f6}
-.cald .fh{margin:10px 0 4px;font-weight:700}.cald .rr{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--ln);font-size:13px}.cald .rr b{flex:0 0 42px}.cald .rr span{flex:1}.cald .rr em{font-style:normal;color:var(--sub);font-size:12px;flex:0 0 auto}
+.cald .fh{margin:10px 0 4px;font-weight:700}.cald .rr{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--ln);font-size:13px}.cald .rr b{flex:0 0 52px}.cald .rr span{flex:1}.cald .rr em{font-style:normal;color:var(--sub);font-size:12px;flex:0 0 auto}
 .legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px;font-size:11px;color:var(--sub)}.legend span{display:flex;align-items:center;gap:4px}.legend i{width:12px;height:8px;border-radius:2px;display:inline-block}.legend .lgn{margin-left:auto}
 .room,.big{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.memolist{margin-top:10px}.memolist .ml{display:flex;gap:8px;width:100%;text-align:left;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px}.memolist .ml b{flex:0 0 auto}.memolist .ml span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub)}.mm{position:absolute;right:3px;top:1px;font-size:11px;font-style:normal}
 .modes{display:flex;gap:0;margin:6px 0 2px;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
@@ -502,7 +502,7 @@ function drawCal(){
         a.sort(function(x,y){return x.t-y.t});
         var ws={};a.forEach(function(x){if(x.w)ws[x.w]=1});
         var last=a[a.length-1].t,dt=new Date(last);
-        h+='<div class="rr"><b>'+esc(l)+'</b><span>'+a.map(function(x){return esc(x.n)}).join('・')+'</span><em>'+esc(Object.keys(ws).join('、'))+' '+pad2(dt.getHours())+':'+pad2(dt.getMinutes())+'</em></div>';
+        h+='<div class="rr"><b>'+esc(l)+'<small style="display:block;font-weight:400;font-size:10px;color:var(--sub)">'+esc(sub(f,l).trim())+'</small></b><span>'+a.map(function(x){return esc(x.n)}).join('・')+'</span><em>'+esc(Object.keys(ws).join('、'))+' '+pad2(dt.getHours())+':'+pad2(dt.getMinutes())+'</em></div>';
       });
     });
   }
