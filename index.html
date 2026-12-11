@@ -76,6 +76,12 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6p
 .fl.fin:not(.on) span{color:#15803d;font-weight:700}
 .fl.fin.on{background:var(--ok);border-color:var(--ok)}
 @media (prefers-color-scheme:dark){.fl.fin:not(.on){background:rgba(74,222,128,.18)}.fl.fin:not(.on) span{color:#4ade80}}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.calg .dw{text-align:center;font-size:11px;color:var(--sub);padding:2px 0}
+.calg button,.calg div.e{min-height:48px;border-radius:8px}
+.calg button{border:1px solid var(--ln);background:var(--card);color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 0;font-size:13px}
+.calg button b{font-size:12px;color:var(--ac)}.calg button.td{border-color:var(--ac);border-width:2px}.calg button.sel{outline:3px solid var(--ac)}
+.calg .sun{color:#ef4444}.calg .sat{color:#3b82f6}
+.cald .fh{margin:10px 0 4px;font-weight:700}.cald .rr{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--ln);font-size:13px}.cald .rr b{flex:0 0 42px}.cald .rr span{flex:1}.cald .rr em{font-style:normal;color:var(--sub);font-size:12px;flex:0 0 auto}
 .legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px;font-size:11px;color:var(--sub)}.legend span{display:flex;align-items:center;gap:4px}.legend i{width:12px;height:8px;border-radius:2px;display:inline-block}.legend .lgn{margin-left:auto}
 .room,.big{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.memolist{margin-top:10px}.memolist .ml{display:flex;gap:8px;width:100%;text-align:left;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px}.memolist .ml b{flex:0 0 auto}.memolist .ml span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub)}.mm{position:absolute;right:3px;top:1px;font-size:11px;font-style:normal}
 .modes{display:flex;gap:0;margin:6px 0 2px;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
@@ -146,7 +152,7 @@ textarea,input[type=text]{width:100%;border:1px solid var(--ln);border-radius:8p
 
 <header>
   <div class="top"><h1>住戸チェック表</h1><span class="stat" id="save"></span><button class="gear" id="mem">メンバー</button><button class="gear" id="gear" style="margin-left:6px">設定</button></div>
-  <div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="who" maxlength="20" placeholder="あなたの名前(チェックした時間と一緒に記録されます)" style="flex:1;min-width:0;padding:6px 8px;font-size:14px"><button class="gear" id="prtbtn">印刷/PDF</button></div>
+  <div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="who" maxlength="20" placeholder="あなたの名前(チェックした時間と一緒に記録されます)" style="flex:1;min-width:0;padding:6px 8px;font-size:14px"><button class="gear" id="calbtn">📅日別</button><button class="gear" id="prtbtn">印刷/PDF</button></div>
   <div class="bar"><i id="allbar" style="width:0%"></i></div>
   <div class="stat" id="alltxt"></div>
   <div class="floors" id="floors"></div>
@@ -459,6 +465,50 @@ function openAllTodo(){
   h+='<button class="close" id="cancst" style="background:var(--card);color:var(--tx);border:1px solid var(--ln);margin-top:12px">閉じる</button></div>';
   $("sheet").innerHTML=h;curRoom=null;$("bk").className="bk show";
 }
+var calY=0,calM=0,calSel="";
+function dkey(t){var d=new Date(t);return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())}
+function dayData(){
+  var D={};
+  FLOORS.forEach(function(f){S.rooms[f].forEach(function(l){S.items.forEach(function(it){
+    var g=S.log[key(f,l)+"|"+it.id];
+    if(g&&g.t&&has(f,l,it.id)){var k=dkey(g.t);(D[k]=D[k]||[]).push({f:f,l:l,n:it.name,t:g.t,w:g.w||""})}
+  })})});
+  return D;
+}
+function openCal(){var n=new Date();if(!calY){calY=n.getFullYear();calM=n.getMonth()}if(!calSel)calSel=dkey(n.getTime());drawCal()}
+function drawCal(){
+  var D=dayData(),mx=1,tot=0;
+  Object.keys(D).forEach(function(k){mx=Math.max(mx,D[k].length)});
+  var first=new Date(calY,calM,1).getDay(),dim=new Date(calY,calM+1,0).getDate(),tk=dkey(Date.now());
+  var h='<div class="set cald"><div class="sh"><h2>日別のチェック</h2></div>';
+  h+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><button id="calprev" class="gear" style="padding:6px 14px">◀</button><b style="font-size:16px">'+calY+'年'+(calM+1)+'月</b><button id="calnext" class="gear" style="padding:6px 14px">▶</button></div>';
+  h+='<div class="calg">'+["日","月","火","水","木","金","土"].map(function(w,i){return '<div class="dw '+(i===0?'sun':i===6?'sat':'')+'">'+w+'</div>'}).join("");
+  for(var i=0;i<first;i++)h+='<div class="e"></div>';
+  for(var d=1;d<=dim;d++){
+    var k=calY+"-"+pad2(calM+1)+"-"+pad2(d),c=(D[k]||[]).length,a=c?(0.12+0.5*c/mx).toFixed(2):0;
+    h+='<button data-cd="'+k+'" class="'+(k===tk?'td ':'')+(k===calSel?'sel':'')+'" style="'+(c?'background:rgba(37,99,235,'+a+')':'')+'">'+d+(c?'<b>'+c+'</b>':'')+'</button>';
+  }
+  h+='</div><p class="note">数字はその日にチェックした件数です(項目の数)。日付をタップすると中身が出ます。</p>';
+  var L=D[calSel]||[];
+  var sd=calSel.split("-");
+  h+='<h3>'+parseInt(sd[1],10)+'月'+parseInt(sd[2],10)+'日のチェック'+(L.length?'('+L.length+'件)':'')+'</h3>';
+  if(!L.length)h+='<div class="empty">この日のチェックはありません</div>';
+  else{
+    var byF={};L.forEach(function(r){(byF[r.f]=byF[r.f]||{});(byF[r.f][r.l]=byF[r.f][r.l]||[]).push(r)});
+    FLOORS.forEach(function(f){
+      if(!byF[f])return;var rs=Object.keys(byF[f]);
+      h+='<div class="fh">'+f+'階('+rs.length+'部屋)</div>';
+      S.rooms[f].forEach(function(l){var a=byF[f][l];if(!a)return;
+        a.sort(function(x,y){return x.t-y.t});
+        var ws={};a.forEach(function(x){if(x.w)ws[x.w]=1});
+        var last=a[a.length-1].t,dt=new Date(last);
+        h+='<div class="rr"><b>'+esc(l)+'</b><span>'+a.map(function(x){return esc(x.n)}).join('・')+'</span><em>'+esc(Object.keys(ws).join('、'))+' '+pad2(dt.getHours())+':'+pad2(dt.getMinutes())+'</em></div>';
+      });
+    });
+  }
+  h+='<button class="close" id="cancst" style="background:var(--card);color:var(--tx);border:1px solid var(--ln);margin-top:12px">閉じる</button></div>';
+  $("sheet").innerHTML=h;curRoom=null;$("bk").className="bk show";
+}
 function saveBlob(blob,nm,type){
   try{var file=new File([blob],nm,{type:type});
     if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:nm}).catch(function(){});return}}catch(e){}
@@ -657,6 +707,10 @@ document.addEventListener("click",function(e){
     toast0(x?"メモを保存しました":"メモを消しました");render();drawSheet();return;
   }
   if(t.id==="alltodo"){openAllTodo();return}
+  if(t.id==="calbtn"){openCal();return}
+  if(t.id==="calprev"){calM--;if(calM<0){calM=11;calY--}drawCal();return}
+  if(t.id==="calnext"){calM++;if(calM>11){calM=0;calY++}drawCal();return}
+  if(t.dataset&&t.dataset.cd){calSel=t.dataset.cd;drawCal();return}
   if(t.dataset&&t.dataset.ml){openSheet(t.dataset.ml);return}
   if(t.dataset&&t.dataset.gf){floor=parseInt(t.dataset.gf,10);$("bk").className="bk";curRoom=null;render();window.scrollTo(0,0);if(mode===1)openSheet(t.dataset.gl);return}
   if(t.id==="csvex"){exportCsv();return}
