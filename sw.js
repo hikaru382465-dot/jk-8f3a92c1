@@ -1,9 +1,9 @@
 /* 電波が弱い現場でも画面が開くように、見た画面を端末に控えておく(通信できるときは最新を優先) */
-var CACHE = "denki-site-v1";
+var CACHE = "denki-site-v2";
 self.addEventListener("install", function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    return c.addAll(["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-180.png"]).catch(function () {});
+    return c.addAll(["./", "index.html", "grid.html", "config.js", "manifest.webmanifest", "manifest-grid.webmanifest", "icon-192.png", "icon-180.png"]).catch(function () {});
   }));
 });
 self.addEventListener("activate", function (e) {
