@@ -150,7 +150,7 @@ var IT=ITD.map(function(x){return {id:x.id,name:x.name}});
 var COUNTS={4:38,5:38,6:38,7:38,8:38,9:38,10:36,11:36,12:25,13:25,14:14};
 var FL=[14,13,12,11,10,9,8,7,6,5,4];
 var LS="denki-grid-site-v2";
-var W=60,H=46;
+var W_=60,H_=46;
 
 /* 対象外ルール i=インターホン p=間仕切り施工状況 */
 function autoSkip(f,n){
@@ -229,6 +229,7 @@ function legendSvg(){
   '<text x="60" y="58" text-anchor="middle" font-size="'+fs(nameOf("p"),9)+'" style="fill:var(--tx)">'+n("p")+'</text></svg>';
 }
 function cellHtml(f,n){
+  var W=W_,H=H_;if(FIT&&SW[bidOf(f,n)]){W=SW[bidOf(f,n)][0];H=SW[bidOf(f,n)][1]}
   var l=label(f,n),k=kOf(f,n),d=S.done[k]||[],full=isFull(f,n),dim=$("dimfull")&&$("dimfull").checked&&full;
   var cx=W/2,cy=H/2;
   var P=[["b","0,0 "+W+",0 "+cx+","+cy],["i",W+",0 "+W+","+H+" "+cx+","+cy],["p",W+","+H+" 0,"+H+" "+cx+","+cy],["s","0,"+H+" 0,0 "+cx+","+cy]];
@@ -240,7 +241,13 @@ function cellHtml(f,n){
   return '<div class="c'+(full?' fu':'')+(dim?' dim':'')+'" data-c="'+k+'">'+(S.memo[k]?'<i class="mm">📝</i>':'')+'<div class="lb">'+(FIT?'<span class="n">'+String(l).slice(-2)+'</span><span class="t">'+esc(tp||"")+'</span><i>'+mk+'</i>':l+(tp?' '+esc(tp):'')+' <i>'+mk+'</i>')+'</div><svg data-k="'+k+'" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+polys+'</svg></div>';
 }
 function sectionHtml(title,bid,cols){
-  var h='<div class="sec"><h2>'+title+'</h2><span class="stat" id="p'+bid+'"></span></div><div class="wrap"><div class="rows">';
+  var cw0=W_,sty="";
+  if(FIT){
+    var ng=cols.filter(function(c){return c==="gap"}).length,nc=cols.length-ng;
+    var av=($("main").clientWidth||window.innerWidth-24)-28-ng*14;
+    cw0=Math.max(10,Math.min(30,Math.floor(av/nc)-2));SW[bid]=[cw0,Math.round(cw0*1.15)];sty=' style="--cw:'+cw0+'px"';
+  }
+  var h='<div class="sec"><h2>'+title+'</h2><span class="stat" id="p'+bid+'"></span></div><div class="wrap"'+sty+'><div class="rows">';
   FL.forEach(function(f){
     h+='<div class="row"><div class="fl">'+f+'F</div>';
     cols.forEach(function(c){
@@ -254,18 +261,18 @@ function sectionHtml(title,bid,cols){
 }
 
 var ZM="fit";try{ZM=localStorage.getItem("denki-grid-zoom")||"fit"}catch(e){}
-var FIT=false;
+var FIT=false,SW={};
 function calcDims(){
-  var old=W+"x"+H+FIT,m=$("main"),avail=(m.clientWidth||window.innerWidth-24)-24-4;
+  var old=W_+"x"+H_+FIT,m=$("main"),avail=(m.clientWidth||window.innerWidth-24)-24-4;
   FIT=ZM==="fit";
   var cw=60;
   if(FIT){cw=Math.max(10,Math.min(60,Math.floor(avail/21)-2))}
   FIT=FIT&&cw<60;
-  W=cw;H=FIT?Math.round(cw*1.0):46;
+  W_=cw;H_=FIT?Math.round(cw*1.15):46;
   document.documentElement.style.setProperty("--cw",cw+"px");
   document.body.classList.toggle("fit",FIT);
   var bt=$("zoombtn");if(bt)bt.textContent=ZM==="fit"?"🔍標準サイズ":"🔍全体表示";
-  return old!==W+"x"+H+FIT;
+  return old!==W_+"x"+H_+FIT;
 }
 var rzT=null;
 function onResize(){clearTimeout(rzT);rzT=setTimeout(function(){if(calcDims())render()},150)}
