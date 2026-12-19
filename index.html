@@ -148,6 +148,23 @@ textarea,input[type=text]{width:100%;border:1px solid var(--ln);border-radius:8p
 .set .ir{display:flex;gap:6px;margin-bottom:6px}
 .set .ir button{border:1px solid var(--ln);background:var(--card);border-radius:8px;padding:0 12px}
 .note{font-size:12px;color:var(--sub)}
+.fl em{display:block;font-style:normal;font-size:10px;font-weight:700;margin-top:1px;line-height:1.2}
+.fl.dov:not(.on){background:#fee2e2;border-color:#ef4444}.fl.dov em{color:#dc2626}
+.fl.dsn:not(.on){background:#fef3c7;border-color:#f59e0b}.fl.dsn em{color:#b45309}
+.fl.dnr em{color:#a16207}.fl.on em{color:#fff}
+@media (prefers-color-scheme:dark){.fl.dov:not(.on){background:rgba(239,68,68,.22)}.fl.dov em{color:#f87171}.fl.dsn:not(.on){background:rgba(245,158,11,.2)}.fl.dsn em{color:#fbbf24}.fl.dnr em{color:#facc15}}
+.dlc{border:1px solid var(--ln);background:var(--card);border-radius:12px;padding:8px 10px;margin:0 0 10px}
+.dlc h4{margin:0 0 4px;font-size:13px}
+.dlr{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--ln);background:none;padding:6px 0;font-size:13px}
+.dlr:first-of-type{border-top:0}
+.dlr small{display:block;color:var(--sub);font-size:12px}
+.dlr .bd{display:inline-block;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;margin-left:4px;background:var(--ln);color:var(--tx)}
+.dlr .bd.dov{background:#ef4444;color:#fff}.dlr .bd.dsn{background:#f59e0b;color:#fff}.dlr .bd.dnr{background:#fde68a;color:#78350f}
+.dlc .more{font-size:12px;border:1px solid var(--ln);background:var(--card);border-radius:8px;padding:3px 8px;margin-top:4px}
+.stbl{border-collapse:collapse;font-size:12px}.stbl th,.stbl td{border:1px solid var(--ln);padding:3px 4px;text-align:center;white-space:nowrap}
+.stbl input[type=date]{font:inherit;font-size:12px;width:112px;padding:2px;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:6px}
+.stbl input.ov{border-color:var(--ac);background:#dbeafe;color:#111}
+.sktab{display:flex;gap:6px;margin:6px 0}.sktab button{flex:1;border:1px solid var(--ln);background:var(--card);border-radius:8px;padding:6px}.sktab button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 </style>
 
 <header>
@@ -166,6 +183,7 @@ textarea,input[type=text]{width:100%;border:1px solid var(--ln);border-radius:8p
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="schedule.js"></script>
 <script>
 (function(){
 var DEF_ITEMS=[["i0","弱電"],["i10","強電"],["i1","インターホン"],["i2","間仕切り施工状況"],["i3","先行配線"],["i4","先行墨出し"],["i5","LD墨出し"],["i6","置き床墨出し"],["i7","間仕切り"],["i8","開口後"],["i9","回路"]];
@@ -237,6 +255,77 @@ var XCOL=["#6366f1","#d946ef","#0ea5e9","#65a30d","#e11d48","#0d9488"];
 function icol(id){if(ICOL[id])return ICOL[id];var n=parseInt(String(id).replace(/\D/g,""),10)||0;return XCOL[n%XCOL.length]}
 function floorStat(f){var t=0,d=0;S.rooms[f].forEach(function(l){t+=appItems(f,l).length;d+=cnt(f,l)});return {d:d,t:t,p:t?Math.round(d/t*100):0}}
 function itemStat(f,id){var n=0,t=0;S.rooms[f].forEach(function(l){if(app(f,l,id)){t++;if(has(f,l,id))n++}});return {n:n,t:t}}
+
+/* ---------- 工程表の期限 ---------- */
+var SLS="denki-sched-v1";
+var SC={map:null,ov:{}},DL=[];
+var DEFMAP={i1:{k:"lgs",d:1},i7:{k:"lgs",d:1},i2:{k:"board",d:1},i9:{k:"board",d:1},i3:{k:"sen",d:1},i4:{k:"sumi",d:1},i5:{k:"oki",d:1},i6:{k:"oki",d:1},i8:{k:"cross",d:1}};
+var KEYN={lgs:"LGS開始",board:"ボード開始",oki:"置床開始",cross:"クロス開始",sen:"左官・先行配線開始",sumi:"墨出し(枠・コマ付の前)"};
+var KEYS=["sumi","sen","lgs","oki","board","cross"];
+function schedMap(){return SC.map||DEFMAP}
+function kokuOf(f,l){var n=parseInt(l,10)%100;if(!n)return 2;var c=n<=6?n:(f<=9?n:n+2);return c<=12?3:(c>=22&&c<=33?1:2)}
+function sdate(k,f,key){var o=SC.ov[k+":"+f+":"+key];if(o)return o;var t=window.SCHED&&SCHED.t&&SCHED.t[k]&&SCHED.t[k][f];return t&&t[key]||null}
+function today0(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())}
+function dlOf(k,f,id){var m=schedMap()[id];if(!m||!m.k)return null;var s=sdate(k,f,m.k);if(!s)return null;var d=new Date(s+"T00:00:00");if(isNaN(d))return null;d.setDate(d.getDate()-(m.d||0));return d}
+function dleft(d){return Math.round((d-today0())/86400000)}
+function dlEntries(){
+  var res=[];
+  FLOORS.forEach(function(f){[1,2,3].forEach(function(k){S.items.forEach(function(it){
+    var d=dlOf(k,f,it.id);if(!d)return;
+    var rem=0,tot=0;
+    S.rooms[f].forEach(function(l){if(kokuOf(f,l)!==k||!app(f,l,it.id))return;tot++;if(!has(f,l,it.id))rem++});
+    if(rem>0)res.push({f:f,k:k,id:it.id,name:it.name,d:d,left:dleft(d),rem:rem,tot:tot});
+  })})});
+  res.sort(function(a,b){return a.d-b.d||a.f-b.f||a.k-b.k});
+  return res;
+}
+function dlGroups(es){var g={},o=[];es.forEach(function(e){var k=e.f+":"+e.k+":"+e.d.getTime();if(!g[k]){g[k]={f:e.f,k:e.k,d:e.d,left:e.left,its:[]};o.push(g[k])}g[k].its.push(e)});return o}
+function dlbl(n){return n<0?"期限切れ"+(-n)+"日":n===0?"今日まで":"あと"+n+"日"}
+function dcls(n){return n<0?"dov":n<=3?"dsn":n<=7?"dnr":""}
+function fmtD(d){return (d.getMonth()+1)+"/"+d.getDate()}
+function dlRow(g){
+  return '<button class="dlr" data-dg="'+g.f+':'+g.its[0].id+'"><b>'+g.f+'階・'+g.k+'工区</b> '+fmtD(g.d)+'まで<span class="bd '+dcls(g.left)+'">'+dlbl(g.left)+'</span><small>'+g.its.map(function(e){return esc(e.name)+' 残'+e.rem+'/'+e.tot+'室'}).join(' ・ ')+'</small></button>';
+}
+function dlCard(){
+  var gs=dlGroups(DL);
+  if(!gs.length)return '';
+  return '<div class="dlc"><h4>📅 工程表の期限(近い順)</h4>'+gs.slice(0,3).map(dlRow).join("")+'<button class="more" id="dlall">すべて見る('+gs.length+'件)</button></div>';
+}
+function openDL(){
+  var gs=dlGroups(DL);
+  var h='<div class="set"><div class="sh"><h2>工程表の期限(近い順)</h2></div><p class="note">タップすると、その階・その項目に移動します。期限は「その日までにチェックを終える日」です。</p><div class="dlc" style="margin-top:6px">'+(gs.length?gs.slice(0,80).map(dlRow).join(""):'未完了で期限のあるものはありません')+'</div><button class="close" id="schedset" style="background:var(--card);color:var(--tx);border:1px solid var(--ln)">期限の設定を直す</button><button class="close" id="cancst">閉じる</button></div>';
+  $("sheet").innerHTML=h;curRoom=null;$("bk").className="bk show";
+}
+function schedLoad(c){
+  try{var x=typeof c==="string"?JSON.parse(c):c;SC.map=x.map||null;SC.ov=x.ov||{}}catch(e){}
+}
+function schedPersist(){
+  var j=JSON.stringify({map:SC.map,ov:SC.ov});
+  if(LOCAL){try{localStorage.setItem(SLS,j)}catch(e){}return}
+  if(!PASS){askPass();return}
+  var k=PASS;setStatus("保存中…");
+  fs.collection("config").doc("sched").set({json:j,t:Date.now(),_k:k}).then(function(){setStatus("同期済み")},function(e){onErr(e,k)});
+}
+var skTab=1;
+function openSched(){
+  var m=schedMap();
+  var h='<div class="set"><div class="sh"><h2>工程表の期限の設定</h2></div>';
+  h+='<h3>① チェック項目ごとの期限</h3><p class="note">「どの作業の開始日の何日前までに終えるか」です。「なし」にすると期限は出ません。</p>';
+  h+='<table class="stbl"><tr><th>項目</th><th>作業の開始日</th><th>何日前</th></tr>'+S.items.map(function(it){
+    var x=m[it.id]||{k:"",d:1};
+    return '<tr><td>'+esc(it.name)+'</td><td><select data-sm="'+it.id+'"><option value="">なし</option>'+KEYS.map(function(k){return '<option value="'+k+'"'+(x.k===k?' selected':'')+'>'+KEYN[k]+'</option>'}).join("")+'</select></td><td><input type="number" min="0" max="30" style="width:50px" data-sd="'+it.id+'" value="'+(x.d==null?1:x.d)+'"></td></tr>';
+  }).join("")+'</table>';
+  h+='<h3>② 作業の開始日(工程表から)</h3><p class="note">工程表(2026/11/12提出分)から読み取った日付です。変えたいところは日付を直してください(青色=直した所)。空にすると元の日付に戻ります。工程表の範囲外の日付は空欄です。</p>';
+  h+='<div class="sktab">'+[1,2,3].map(function(k){return '<button data-sk="'+k+'"'+(skTab===k?' class="on"':'')+'>'+k+'工区</button>'}).join("")+'</div>';
+  h+='<div style="overflow-x:auto"><table class="stbl"><tr><th>階</th>'+KEYS.map(function(k){return '<th>'+KEYN[k]+'</th>'}).join("")+'</tr>'+FLOORS.map(function(f){
+    return '<tr><td><b>'+f+'F</b></td>'+KEYS.map(function(key){
+      var ov=SC.ov[skTab+":"+f+":"+key];
+      return '<td><input type="date" data-so="'+skTab+':'+f+':'+key+'" value="'+(sdate(skTab,f,key)||"")+'"'+(ov?' class="ov"':'')+'></td>';
+    }).join("")+'</tr>';
+  }).join("")+'</table></div>';
+  h+='<button class="close" id="cancst" style="margin-top:12px">閉じる</button></div>';
+  var el=$("sheet"),sy=el.scrollTop;el.innerHTML=h;el.scrollTop=sy;curRoom=null;$("bk").className="bk show";
+}
 
 
 /* ---------- データ層(Firebase Firestore) ----------
@@ -387,6 +476,9 @@ function startSync(){
   fs.collection("config").doc("members").onSnapshot(function(d){
     MEM={};if(d.exists){var x=d.data();Object.keys(x).forEach(function(k){if(k.indexOf("m_")===0)MEM[k.slice(2)]=x[k]})}
   },function(){});
+  fs.collection("config").doc("sched").onSnapshot(function(d){
+    if(d.exists){var b=JSON.stringify(SC);schedLoad(d.data().json);if(JSON.stringify(SC)!==b)refresh()}
+  },function(){});
   fs.collection("config").doc("main").onSnapshot(function(d){
     if(d.exists){
       var c=null;try{c=JSON.parse(d.data().json)}catch(e){}
@@ -397,13 +489,14 @@ function startSync(){
 
 /* ---------- render ---------- */
 function renderHead(){
+  DL=dlEntries();
   var T=0,D=0;
   FLOORS.forEach(function(f){var s=floorStat(f);T+=s.t;D+=s.d});
   $("allbar").style.width=(T?D/T*100:0)+"%";
   $("alltxt").textContent="全体 "+D+" / "+T+"("+(T?Math.round(D/T*100):0)+"%)";
   $("floors").innerHTML=FLOORS.map(function(f){
-    var s=floorStat(f);
-    return '<button class="fl'+(f===floor?' on':'')+(s.p===100?' fin':'')+'" data-f="'+f+'"><b>'+f+'F</b><span>'+(s.p===100?'✓完了':s.p+'%')+'</span></button>';
+    var s=floorStat(f),fe=DL.filter(function(e){return e.f===f}),dm=fe.length?fe[0]:null,dc=dm?dcls(dm.left):"";
+    return '<button class="fl'+(f===floor?' on':'')+(s.p===100?' fin':'')+(dc?' '+dc:'')+'" data-f="'+f+'"><b>'+f+'F</b><span>'+(s.p===100?'✓完了':s.p+'%')+'</span>'+(dm?'<em>'+dlbl(dm.left)+'</em>':'')+'</button>';
   }).join("");
   $("m1").className=mode===1?"on":"";$("m2").className=mode===2?"on":"";
 }
@@ -411,6 +504,7 @@ function render(){
   renderHead();
   var rooms=S.rooms[floor], h="";
   if(!S.items.length){$("main").innerHTML='<div class="empty">チェック項目がありません。設定から追加してください。</div>';return}
+  h+=dlCard();
   if(mode===1){
     var list=rooms.filter(function(l){return !(onlyTodo&&full(floor,l))});
     var fd=0;rooms.forEach(function(l){if(full(floor,l))fd++});
@@ -693,6 +787,22 @@ function saveSettings(){
 }
 
 /* ---------- events ---------- */
+document.addEventListener("change",function(e){
+  var t=e.target;if(!t||!t.dataset)return;
+  if(t.dataset.sm!==undefined||t.dataset.sd!==undefined){
+    if(!SC.map){SC.map={};Object.keys(DEFMAP).forEach(function(k){SC.map[k]={k:DEFMAP[k].k,d:DEFMAP[k].d}})}
+    var id=t.dataset.sm!==undefined?t.dataset.sm:t.dataset.sd;
+    var x=SC.map[id]||(SC.map[id]={k:"",d:1});
+    if(t.dataset.sm!==undefined)x.k=t.value;else{var n=parseInt(t.value,10);x.d=isNaN(n)?1:Math.max(0,Math.min(30,n))}
+    schedPersist();render();return;
+  }
+  if(t.dataset.so!==undefined){
+    var kk=t.dataset.so;
+    if(t.value)SC.ov[kk]=t.value;else delete SC.ov[kk];
+    schedPersist();render();openSched();return;
+  }
+});
+
 document.addEventListener("click",function(e){
   var t=e.target.closest("button,input");if(!t)return;
   if(t.dataset&&t.dataset.rm!==undefined){if(confirm(t.dataset.rm+" さんを退出させますか?"))removeMember(t.dataset.rm);return}
@@ -707,6 +817,10 @@ document.addEventListener("click",function(e){
     toast0(x?"メモを保存しました":"メモを消しました");render();drawSheet();return;
   }
   if(t.id==="alltodo"){openAllTodo();return}
+  if(t.id==="dlall"){openDL();return}
+  if(t.id==="schedset"){openSched();return}
+  if(t.dataset&&t.dataset.sk){skTab=parseInt(t.dataset.sk,10);openSched();return}
+  if(t.dataset&&t.dataset.dg){var dp=t.dataset.dg.split(":");floor=parseInt(dp[0],10);mode=2;curItem=dp[1];$("bk").className="bk";curRoom=null;render();window.scrollTo(0,0);return}
   if(t.id==="calbtn"){openCal();return}
   if(t.id==="calprev"){calM--;if(calM<0){calM=11;calY--}drawCal();return}
   if(t.id==="calnext"){calM++;if(calM>11){calM=0;calY++}drawCal();return}
@@ -814,6 +928,7 @@ if(cfg&&cfg.projectId&&String(cfg.projectId).indexOf("YOUR_")!==0&&window.fireba
 if(LOCAL){
   /* Firebase未設定のときは、この端末だけで動く(試用) */
   try{var raw=localStorage.getItem(LS);if(raw){var x=JSON.parse(raw);applyCfg(x);S.done=x.done||{};S.log=x.log||{};S.memo=x.memo||{}}}catch(e){}
+  try{var sr=localStorage.getItem(SLS);if(sr)schedLoad(sr)}catch(e){}
   setStatus("Firebase未設定(この端末のみ保存)");
   render();
 }else{
