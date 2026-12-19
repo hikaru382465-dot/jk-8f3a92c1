@@ -269,32 +269,44 @@ function itemStat(f,id){var n=0,t=0;S.rooms[f].forEach(function(l){if(app(f,l,id
 /* ---------- 工程表の期限 ---------- */
 var SLS="denki-sched-v1";
 var SC={map:null,ov:{}},DL=[];
-var DEFMAP={i1:{k:"lgs",d:1},i7:{k:"lgs",d:1},i2:{k:"board",d:1},i9:{k:"board",d:1},i3:{k:"sen",d:1},i4:{k:"sumi",d:1},i5:{k:"oki",d:1},i6:{k:"oki",d:1},i8:{k:"cross",d:1}};
-var KEYN={lgs:"LGS開始",board:"ボード開始",oki:"置床開始",cross:"クロス開始",sen:"左官・先行配線開始",sumi:"墨出し(枠・コマ付の前)"};
-var KEYS=["sumi","sen","lgs","oki","board","cross"];
-function schedMap(){return SC.map||DEFMAP}
+var DEFMAP={i0:{k:"dan",d:1,sp:1,N:{k:"dan",d:1},S:{k:"lgs",d:1}},i10:{k:"dan",d:1,sp:1,N:{k:"dan",d:1},S:{k:"lgs",d:1}},i1:{k:"lgs",d:1},i7:{k:"lgs",d:1},i2:{k:"board",d:1},i9:{k:"board",d:1},i3:{k:"sen",d:1},i4:{k:"sumi",d:1},i5:{k:"oki",d:1},i6:{k:"oki",d:1},i8:{k:"cross",d:1}};
+var KEYN={dan:"断熱(ウレタン吹付)開始",lgs:"LGS開始",board:"ボード開始",oki:"置床開始",cross:"クロス開始",sen:"左官・先行配線開始",sumi:"墨出し(枠・コマ付の前)"};
+var KEYS=["sumi","sen","lgs","oki","board","cross","dan"];
+var RKEYS=["sumi","sen","lgs","oki","board","cross","dan"];
+function schedMap(){var m={};Object.keys(DEFMAP).forEach(function(k){m[k]=DEFMAP[k]});if(SC.map)Object.keys(SC.map).forEach(function(k){m[k]=SC.map[k]});return m}
+function bOf(f,l){var n=parseInt(l,10)%100;if(!n)return "S";var c=n<=6?n:(f<=9?n:n+2);return (c<=6||c>=28)?"N":"S"}
+function ruleOf(id,b){var m=schedMap()[id];if(!m)return null;return (m.sp&&b!=="A"&&m[b])?m[b]:m}
+function ruleSet(id,b,fld,v){
+  SC.map=schedMap();
+  var m=SC.map[id]||(SC.map[id]={k:"",d:1});
+  var x=b==="A"?m:(m[b]||(m[b]={k:m.k,d:m.d}));
+  x[fld]=v;
+}
 function kokuOf(f,l){var n=parseInt(l,10)%100;if(!n)return 2;var c=n<=6?n:(f<=9?n:n+2);return c<=12?3:(c>=22&&c<=33?1:2)}
 function sdate(k,f,key){var o=SC.ov[k+":"+f+":"+key];if(o)return o;var t=window.SCHED&&SCHED.t&&SCHED.t[k]&&SCHED.t[k][f];return t&&t[key]||null}
 function today0(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())}
-function dlOf(k,f,id){var m=schedMap()[id];if(!m||!m.k)return null;var s=sdate(k,f,m.k);if(!s)return null;var d=new Date(s+"T00:00:00");if(isNaN(d))return null;d.setDate(d.getDate()-(m.d||0));return d}
+function dlOf(k,f,id,b){var m=ruleOf(id,b||"A");if(!m||!m.k)return null;var s=sdate(k,f,m.k);if(!s)return null;var d=new Date(s+"T00:00:00");if(isNaN(d))return null;d.setDate(d.getDate()-(m.d||0));return d}
 function dleft(d){return Math.round((d-today0())/86400000)}
 function dlEntries(){
   var res=[];
   FLOORS.forEach(function(f){[1,2,3].forEach(function(k){S.items.forEach(function(it){
-    var d=dlOf(k,f,it.id);if(!d)return;
-    var rem=0,tot=0;
-    S.rooms[f].forEach(function(l){if(kokuOf(f,l)!==k||!app(f,l,it.id))return;tot++;if(!has(f,l,it.id))rem++});
-    if(rem>0)res.push({f:f,k:k,id:it.id,name:it.name,d:d,left:dleft(d),rem:rem,tot:tot});
+    var mm=schedMap()[it.id],bs=(mm&&mm.sp)?["N","S"]:["A"];
+    bs.forEach(function(b){
+      var d=dlOf(k,f,it.id,b);if(!d)return;
+      var rem=0,tot=0;
+      S.rooms[f].forEach(function(l){if(kokuOf(f,l)!==k||!app(f,l,it.id))return;if(b!=="A"&&bOf(f,l)!==b)return;tot++;if(!has(f,l,it.id))rem++});
+      if(rem>0)res.push({f:f,k:k,b:b,id:it.id,name:it.name,d:d,left:dleft(d),rem:rem,tot:tot});
+    });
   })})});
   res.sort(function(a,b){return a.d-b.d||a.f-b.f||a.k-b.k});
   return res;
 }
-function dlGroups(es){var g={},o=[];es.forEach(function(e){var k=e.f+":"+e.k+":"+e.d.getTime();if(!g[k]){g[k]={f:e.f,k:e.k,d:e.d,left:e.left,its:[]};o.push(g[k])}g[k].its.push(e)});return o}
+function dlGroups(es){var g={},o=[];es.forEach(function(e){var k=e.f+":"+e.k+":"+e.b+":"+e.d.getTime();if(!g[k]){g[k]={f:e.f,k:e.k,d:e.d,left:e.left,its:[]};o.push(g[k])}g[k].its.push(e)});return o}
 function dlbl(n){return n<0?"期限切れ"+(-n)+"日":n===0?"今日まで":"あと"+n+"日"}
 function dcls(n){return n<0?"dov":n<=3?"dsn":n<=7?"dnr":""}
 function fmtD(d){return (d.getMonth()+1)+"/"+d.getDate()}
 function dlRow(g){
-  return '<button class="dlr" data-dg="'+g.f+':'+g.its[0].id+'"><b>'+g.f+'階・'+g.k+'工区</b> '+fmtD(g.d)+'まで<span class="bd '+dcls(g.left)+'">'+dlbl(g.left)+'</span><small>'+g.its.map(function(e){return esc(e.name)+' 残'+e.rem+'/'+e.tot+'室'}).join(' ・ ')+'</small></button>';
+  return '<button class="dlr" data-dg="'+g.f+':'+g.its[0].id+'"><b>'+g.f+'階・'+g.k+'工区</b> '+fmtD(g.d)+'まで<span class="bd '+dcls(g.left)+'">'+dlbl(g.left)+'</span><small>'+g.its.map(function(e){return esc(e.name)+(e.b==='N'?'(北棟)':e.b==='S'?'(南棟)':'')+' 残'+e.rem+'/'+e.tot+'室'}).join(' ・ ')+'</small></button>';
 }
 function dlCard(){
   var gs=dlGroups(DL);
@@ -303,8 +315,8 @@ function dlCard(){
 }
 
 /* ---------- 工程表(ガント) ---------- */
-var GCOL={sumi:"#ec4899",sen:"#8b5cf6",lgs:"#f97316",oki:"#14b8a6",board:"#3b82f6",cross:"#a16207"};
-var GNAME={sumi:"墨出し",sen:"左官・先行配線",lgs:"LGS",oki:"置床",board:"ボード",cross:"クロス"};
+var GCOL={dan:"#64748b",sumi:"#ec4899",sen:"#8b5cf6",lgs:"#f97316",oki:"#14b8a6",board:"#3b82f6",cross:"#a16207"};
+var GNAME={dan:"断熱",sumi:"墨出し",sen:"左官・先行配線",lgs:"LGS",oki:"置床",board:"ボード",cross:"クロス"};
 function pD(x){return new Date(x+"T00:00:00")}
 function addD(d,n){var r=new Date(d);r.setDate(r.getDate()+n);return r}
 function barOf(k,f,key){
@@ -358,13 +370,17 @@ function drawGantt(){
   if(sl!==null)sc.scrollLeft=sl;else sc.scrollLeft=Math.max(0,LW+tx*DW-120);
 }
 
-function ruleEnsure(){if(!SC.map){SC.map={};Object.keys(DEFMAP).forEach(function(k){SC.map[k]={k:DEFMAP[k].k,d:DEFMAP[k].d}})}}
+function ruleRow(id,b,lab,x){
+  var bt='width:34px;height:34px;border:1px solid var(--ln);background:var(--card);border-radius:8px;font-size:18px';
+  return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px">'+(lab?'<b style="min-width:44px">'+lab+'</b>':'')+'<select data-sm="'+id+':'+b+'" style="font:inherit;padding:6px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--tx);flex:1;min-width:140px"><option value="">期限なし</option>'+RKEYS.map(function(k){return '<option value="'+k+'"'+(x.k===k?' selected':'')+'>'+KEYN[k]+'</option>'}).join("")+'</select><span style="white-space:nowrap">の</span><button data-sdm="'+id+':'+b+':-1" style="'+bt+'">−</button><b style="min-width:26px;text-align:center">'+(x.d==null?1:x.d)+'</b><button data-sdm="'+id+':'+b+':1" style="'+bt+'">＋</button><span style="white-space:nowrap">日前まで</span></div>';
+}
 function openRules(){
   var m=schedMap();
-  var h='<div class="set"><div class="sh"><h2>チェックの期限ルール</h2></div><p class="note">項目ごとに、どの作業が始まる何日前までにチェックを終えるかを決めます。「なし」にすると期限は出ません。変えるとすぐ反映され、みんなの画面にも反映されます。</p>';
+  var h='<div class="set"><div class="sh"><h2>チェックの期限ルール</h2></div><p class="note">項目ごとに、どの作業が始まる何日前までにチェックを終えるかを決めます。北棟(北面)と南棟(南面)でルールを分けることもできます。変えるとすぐ反映され、みんなの画面にも反映されます。</p>';
   h+=S.items.map(function(it){
     var x=m[it.id]||{k:"",d:1};
-    return '<div class="dlc" style="margin:0 0 8px"><b>'+esc(it.name)+'</b><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><select data-sm="'+it.id+'" style="font:inherit;padding:6px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--tx);flex:1;min-width:150px"><option value="">期限なし</option>'+KEYS.map(function(k){return '<option value="'+k+'"'+(x.k===k?' selected':'')+'>'+KEYN[k]+'</option>'}).join("")+'</select><span style="white-space:nowrap">の</span><button data-sdm="'+it.id+':-1" style="width:34px;height:34px;border:1px solid var(--ln);background:var(--card);border-radius:8px;font-size:18px">−</button><b style="min-width:28px;text-align:center">'+(x.d==null?1:x.d)+'</b><button data-sdm="'+it.id+':1" style="width:34px;height:34px;border:1px solid var(--ln);background:var(--card);border-radius:8px;font-size:18px">＋</button><span style="white-space:nowrap">日前まで</span></div></div>';
+    var body=x.sp?ruleRow(it.id,"N","北棟",x.N||x)+ruleRow(it.id,"S","南棟",x.S||x):ruleRow(it.id,"A","",x);
+    return '<div class="dlc" style="margin:0 0 8px"><b>'+esc(it.name)+'</b>'+body+'<label style="display:block;margin-top:6px;font-size:12px;color:var(--sub)"><input type="checkbox" data-sp="'+it.id+'"'+(x.sp?' checked':'')+'> 北棟と南棟でルールを分ける</label></div>';
   }).join("");
   h+='<button class="close" id="schedset" style="background:var(--card);color:var(--tx);border:1px solid var(--ln)">作業の開始日を直す</button><button class="close" id="cancst">閉じる</button></div>';
   var el=$("sheet"),sy=el.scrollTop;el.innerHTML=h;el.scrollTop=sy;curRoom=null;$("bk").className="bk show";
@@ -388,12 +404,8 @@ var skTab=1;
 function openSched(){
   var m=schedMap();
   var h='<div class="set"><div class="sh"><h2>工程表の期限の設定</h2></div>';
-  h+='<h3>① チェック項目ごとの期限</h3><p class="note">「どの作業の開始日の何日前までに終えるか」です。「なし」にすると期限は出ません。</p>';
-  h+='<table class="stbl"><tr><th>項目</th><th>作業の開始日</th><th>何日前</th></tr>'+S.items.map(function(it){
-    var x=m[it.id]||{k:"",d:1};
-    return '<tr><td>'+esc(it.name)+'</td><td><select data-sm="'+it.id+'"><option value="">なし</option>'+KEYS.map(function(k){return '<option value="'+k+'"'+(x.k===k?' selected':'')+'>'+KEYN[k]+'</option>'}).join("")+'</select></td><td><input type="number" min="0" max="30" style="width:50px" data-sd="'+it.id+'" value="'+(x.d==null?1:x.d)+'"></td></tr>';
-  }).join("")+'</table>';
-  h+='<h3>② 作業の開始日(工程表から)</h3><p class="note">工程表(2026/11/12提出分)から読み取った日付です。変えたいところは日付を直してください(青色=直した所)。空にすると元の日付に戻ります。工程表の範囲外の日付は空欄です。</p>';
+  h+='<p class="note">項目ごとの期限ルールは「期限ルール」で変えられます。</p>';
+  h+='<h3>作業の開始日(工程表から)</h3><p class="note">工程表(2026/11/12提出分)から読み取った日付です。変えたいところは日付を直してください(青色=直した所)。空にすると元の日付に戻ります。工程表の範囲外の日付は空欄です。</p>';
   h+='<div class="sktab">'+[1,2,3].map(function(k){return '<button data-sk="'+k+'"'+(skTab===k?' class="on"':'')+'>'+k+'工区</button>'}).join("")+'</div>';
   h+='<div style="overflow-x:auto"><table class="stbl"><tr><th>階</th>'+KEYS.map(function(k){return '<th>'+KEYN[k]+'</th>'}).join("")+'</tr>'+FLOORS.map(function(f){
     return '<tr><td><b>'+f+'F</b></td>'+KEYS.map(function(key){
@@ -867,12 +879,11 @@ function saveSettings(){
 /* ---------- events ---------- */
 document.addEventListener("change",function(e){
   var t=e.target;if(!t||!t.dataset)return;
-  if(t.dataset.sm!==undefined||t.dataset.sd!==undefined){
-    if(!SC.map){SC.map={};Object.keys(DEFMAP).forEach(function(k){SC.map[k]={k:DEFMAP[k].k,d:DEFMAP[k].d}})}
-    var id=t.dataset.sm!==undefined?t.dataset.sm:t.dataset.sd;
-    var x=SC.map[id]||(SC.map[id]={k:"",d:1});
-    if(t.dataset.sm!==undefined)x.k=t.value;else{var n=parseInt(t.value,10);x.d=isNaN(n)?1:Math.max(0,Math.min(30,n))}
-    schedPersist();render();return;
+  if(t.dataset.sm!==undefined){var sp=t.dataset.sm.split(":");ruleSet(sp[0],sp[1],"k",t.value);schedPersist();render();return}
+  if(t.dataset.sp!==undefined){
+    var id=t.dataset.sp;SC.map=schedMap();var m=SC.map[id]||(SC.map[id]={k:"",d:1});
+    m.sp=t.checked?1:0;if(t.checked){m.N=m.N||{k:m.k,d:m.d};m.S=m.S||{k:m.k,d:m.d}}
+    schedPersist();render();openRules();return;
   }
   if(t.dataset.so!==undefined){
     var kk=t.dataset.so;
@@ -898,7 +909,7 @@ document.addEventListener("click",function(e){
   if(t.id==="dlall"){openDL();return}
   if(t.id==="rulebtn2"){openRules();return}
   if(t.id==="rulebtn"){$("gt").className="";openRules();return}
-  if(t.dataset&&t.dataset.sdm){var rp=t.dataset.sdm.split(":");ruleEnsure();var rx=SC.map[rp[0]]||(SC.map[rp[0]]={k:"",d:1});rx.d=Math.max(0,Math.min(30,(rx.d==null?1:rx.d)+parseInt(rp[1],10)));schedPersist();render();openRules();return}
+  if(t.dataset&&t.dataset.sdm){var rp=t.dataset.sdm.split(":"),rr=ruleOf(rp[0],rp[1])||{d:1};ruleSet(rp[0],rp[1],"d",Math.max(0,Math.min(30,(rr.d==null?1:rr.d)+parseInt(rp[2],10))));schedPersist();render();openRules();return}
   if(t.id==="schbtn"){drawGantt();return}
   if(t.id==="gtx"){$("gt").className="";return}
   if(t.dataset&&t.dataset.gk){gKoku=parseInt(t.dataset.gk,10);drawGantt();return}
