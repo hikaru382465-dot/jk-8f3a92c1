@@ -269,10 +269,10 @@ function itemStat(f,id){var n=0,t=0;S.rooms[f].forEach(function(l){if(app(f,l,id
 /* ---------- 工程表の期限 ---------- */
 var SLS="denki-sched-v1";
 var SC={map:null,ov:{}},DL=[];
-var DEFMAP={i0:{k:"dan",d:1,sp:1,N:{k:"dan",d:1},S:{k:"lgs",d:1}},i10:{k:"dan",d:1,sp:1,N:{k:"dan",d:1},S:{k:"lgs",d:1}},i1:{k:"lgs",d:1},i7:{k:"lgs",d:1},i2:{k:"board",d:1},i9:{k:"board",d:1},i3:{k:"sen",d:1},i4:{k:"waku",d:1,af:"sumi"},i5:{k:"lgs",d:1,af:"sumi2"},i6:{k:"lgs",d:1,af:"sumi2"},i8:{k:"kit",d:1}};
-var KEYN={waku:"枠・コマ付開始",kit:"キッチン開始",sumi2:"墨出し屋の墨出し(レベラー打の後・LGSの前)",dan:"断熱(ウレタン吹付)開始",lgs:"LGS開始",board:"ボード開始",oki:"置床開始",cross:"クロス開始",sen:"左官・先行配線開始",sumi:"墨出し屋の墨出し(枠・コマ付の前)"};
-var KEYS=["sumi","sumi2","waku","sen","dan","lgs","oki","board","kit","cross"];
-var RKEYS=["sumi","sen","lgs","oki","board","cross","dan","kit","waku"];
+var DEFMAP={i0:{k:"dan",d:1,sp:1,N:{k:"dan",d:1},S:{k:"lgs",d:1}},i10:{k:"dan",d:1,sp:1,N:{k:"dan",d:1},S:{k:"lgs",d:1}},i1:{k:"lgs",d:1},i7:{k:"lgs",d:1},i2:{k:"board",d:1},i9:{k:"board",d:1},i3:{k:"sen",d:1},i4:{k:"lev",d:1},i5:{k:"lgs",d:1,af:"sumi2"},i6:{k:"lgs",d:1,af:"sumi2"},i8:{k:"kit",d:1}};
+var KEYN={lev:"レベラー段取り開始",waku:"枠・コマ付開始",kit:"キッチン開始",sumi2:"墨出し屋の墨出し(レベラー打の後・LGSの前)",dan:"断熱(ウレタン吹付)開始",lgs:"LGS開始",board:"ボード開始",oki:"置床開始",cross:"クロス開始",sen:"左官・先行配線開始",sumi:"墨出し屋の墨出し(枠・コマ付の前)"};
+var KEYS=["sumi","lev","sumi2","waku","sen","dan","lgs","oki","board","kit","cross"];
+var RKEYS=["sumi","sen","lgs","oki","board","cross","dan","kit","waku","lev"];
 var AKEYS=["sumi","sumi2"];
 function schedMap(){var m={};Object.keys(DEFMAP).forEach(function(k){m[k]=DEFMAP[k]});if(SC.map)Object.keys(SC.map).forEach(function(k){m[k]=SC.map[k]});return m}
 function bOf(f,l){var n=parseInt(l,10)%100;if(!n)return "S";var c=n<=6?n:(f<=9?n:n+2);return (c<=6||c>=28)?"N":"S"}
@@ -317,8 +317,8 @@ function dlCard(){
 }
 
 /* ---------- 工程表(ガント) ---------- */
-var GCOL={waku:"#0ea5e9",kit:"#e11d48",sumi2:"#0d9488",dan:"#64748b",sumi:"#ec4899",sen:"#8b5cf6",lgs:"#f97316",oki:"#14b8a6",board:"#3b82f6",cross:"#a16207"};
-var GNAME={waku:"枠・コマ付",kit:"キッチン",sumi2:"墨出し屋(LGS前)",dan:"断熱",sumi:"墨出し屋(枠前)",sen:"左官・先行配線",lgs:"LGS",oki:"置床",board:"ボード",cross:"クロス"};
+var GCOL={lev:"#d97706",waku:"#0ea5e9",kit:"#e11d48",sumi2:"#0d9488",dan:"#64748b",sumi:"#ec4899",sen:"#8b5cf6",lgs:"#f97316",oki:"#14b8a6",board:"#3b82f6",cross:"#a16207"};
+var GNAME={lev:"レベラー段取",waku:"枠・コマ付",kit:"キッチン",sumi2:"墨出し屋(LGS前)",dan:"断熱",sumi:"墨出し屋(枠前)",sen:"左官・先行配線",lgs:"LGS",oki:"置床",board:"ボード",cross:"クロス"};
 function pD(x){return new Date(x+"T00:00:00")}
 function addD(d,n){var r=new Date(d);r.setDate(r.getDate()+n);return r}
 function barOf(k,f,key){
