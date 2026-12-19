@@ -269,10 +269,11 @@ function itemStat(f,id){var n=0,t=0;S.rooms[f].forEach(function(l){if(app(f,l,id
 /* ---------- 工程表の期限 ---------- */
 var SLS="denki-sched-v1";
 var SC={map:null,ov:{}},DL=[];
-var DEFMAP={i0:{k:"dan",d:1,sp:1,N:{k:"dan",d:1},S:{k:"lgs",d:1}},i10:{k:"dan",d:1,sp:1,N:{k:"dan",d:1},S:{k:"lgs",d:1}},i1:{k:"lgs",d:1},i7:{k:"lgs",d:1},i2:{k:"board",d:1},i9:{k:"board",d:1},i3:{k:"sen",d:1},i4:{k:"sumi",d:1},i5:{k:"oki",d:1},i6:{k:"oki",d:1},i8:{k:"cross",d:1}};
-var KEYN={dan:"断熱(ウレタン吹付)開始",lgs:"LGS開始",board:"ボード開始",oki:"置床開始",cross:"クロス開始",sen:"左官・先行配線開始",sumi:"墨出し(枠・コマ付の前)"};
-var KEYS=["sumi","sen","lgs","oki","board","cross","dan"];
-var RKEYS=["sumi","sen","lgs","oki","board","cross","dan"];
+var DEFMAP={i0:{k:"dan",d:1,sp:1,N:{k:"dan",d:1},S:{k:"lgs",d:1}},i10:{k:"dan",d:1,sp:1,N:{k:"dan",d:1},S:{k:"lgs",d:1}},i1:{k:"lgs",d:1},i7:{k:"lgs",d:1},i2:{k:"board",d:1},i9:{k:"board",d:1},i3:{k:"sen",d:1},i4:{k:"sumi",d:1},i5:{k:"lgs",d:1,af:"sumi2"},i6:{k:"oki",d:1},i8:{k:"kit",d:1}};
+var KEYN={kit:"キッチン開始",sumi2:"LD墨出し(レベラー打の後の墨出し)",dan:"断熱(ウレタン吹付)開始",lgs:"LGS開始",board:"ボード開始",oki:"置床開始",cross:"クロス開始",sen:"左官・先行配線開始",sumi:"墨出し(枠・コマ付の前)"};
+var KEYS=["sumi","sumi2","sen","dan","lgs","oki","board","kit","cross"];
+var RKEYS=["sumi","sen","lgs","oki","board","cross","dan","kit"];
+var AKEYS=["sumi2"];
 function schedMap(){var m={};Object.keys(DEFMAP).forEach(function(k){m[k]=DEFMAP[k]});if(SC.map)Object.keys(SC.map).forEach(function(k){m[k]=SC.map[k]});return m}
 function bOf(f,l){var n=parseInt(l,10)%100;if(!n)return "S";var c=n<=6?n:(f<=9?n:n+2);return (c<=6||c>=28)?"N":"S"}
 function ruleOf(id,b){var m=schedMap()[id];if(!m)return null;return (m.sp&&b!=="A"&&m[b])?m[b]:m}
@@ -295,7 +296,8 @@ function dlEntries(){
       var d=dlOf(k,f,it.id,b);if(!d)return;
       var rem=0,tot=0;
       S.rooms[f].forEach(function(l){if(kokuOf(f,l)!==k||!app(f,l,it.id))return;if(b!=="A"&&bOf(f,l)!==b)return;tot++;if(!has(f,l,it.id))rem++});
-      if(rem>0)res.push({f:f,k:k,b:b,id:it.id,name:it.name,d:d,left:dleft(d),rem:rem,tot:tot});
+      var rl=ruleOf(it.id,b),av=null;if(rl&&rl.af){var ab=barOf(k,f,rl.af);if(ab)av=addD(ab.b,1)}
+      if(rem>0)res.push({f:f,k:k,b:b,id:it.id,name:it.name,d:d,left:dleft(d),rem:rem,tot:tot,av:av});
     });
   })})});
   res.sort(function(a,b){return a.d-b.d||a.f-b.f||a.k-b.k});
@@ -306,7 +308,7 @@ function dlbl(n){return n<0?"期限切れ"+(-n)+"日":n===0?"今日まで":"あ�
 function dcls(n){return n<0?"dov":n<=3?"dsn":n<=7?"dnr":""}
 function fmtD(d){return (d.getMonth()+1)+"/"+d.getDate()}
 function dlRow(g){
-  return '<button class="dlr" data-dg="'+g.f+':'+g.its[0].id+'"><b>'+g.f+'階・'+g.k+'工区</b> '+fmtD(g.d)+'まで<span class="bd '+dcls(g.left)+'">'+dlbl(g.left)+'</span><small>'+g.its.map(function(e){return esc(e.name)+(e.b==='N'?'(北棟)':e.b==='S'?'(南棟)':'')+' 残'+e.rem+'/'+e.tot+'室'}).join(' ・ ')+'</small></button>';
+  return '<button class="dlr" data-dg="'+g.f+':'+g.its[0].id+'"><b>'+g.f+'階・'+g.k+'工区</b> '+fmtD(g.d)+'まで<span class="bd '+dcls(g.left)+'">'+dlbl(g.left)+'</span><small>'+g.its.map(function(e){return esc(e.name)+(e.b==='N'?'(北棟)':e.b==='S'?'(南棟)':'')+' 残'+e.rem+'/'+e.tot+'室'+(e.av&&e.av>today0()?'('+fmtD(e.av)+'からチェックできます)':'')}).join(' ・ ')+'</small></button>';
 }
 function dlCard(){
   var gs=dlGroups(DL);
@@ -315,8 +317,8 @@ function dlCard(){
 }
 
 /* ---------- 工程表(ガント) ---------- */
-var GCOL={dan:"#64748b",sumi:"#ec4899",sen:"#8b5cf6",lgs:"#f97316",oki:"#14b8a6",board:"#3b82f6",cross:"#a16207"};
-var GNAME={dan:"断熱",sumi:"墨出し",sen:"左官・先行配線",lgs:"LGS",oki:"置床",board:"ボード",cross:"クロス"};
+var GCOL={kit:"#e11d48",sumi2:"#0d9488",dan:"#64748b",sumi:"#ec4899",sen:"#8b5cf6",lgs:"#f97316",oki:"#14b8a6",board:"#3b82f6",cross:"#a16207"};
+var GNAME={kit:"キッチン",sumi2:"LD墨出し",dan:"断熱",sumi:"墨出し",sen:"左官・先行配線",lgs:"LGS",oki:"置床",board:"ボード",cross:"クロス"};
 function pD(x){return new Date(x+"T00:00:00")}
 function addD(d,n){var r=new Date(d);r.setDate(r.getDate()+n);return r}
 function barOf(k,f,key){
@@ -372,7 +374,7 @@ function drawGantt(){
 
 function ruleRow(id,b,lab,x){
   var bt='width:34px;height:34px;border:1px solid var(--ln);background:var(--card);border-radius:8px;font-size:18px';
-  return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px">'+(lab?'<b style="min-width:44px">'+lab+'</b>':'')+'<select data-sm="'+id+':'+b+'" style="font:inherit;padding:6px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--tx);flex:1;min-width:140px"><option value="">期限なし</option>'+RKEYS.map(function(k){return '<option value="'+k+'"'+(x.k===k?' selected':'')+'>'+KEYN[k]+'</option>'}).join("")+'</select><span style="white-space:nowrap">の</span><button data-sdm="'+id+':'+b+':-1" style="'+bt+'">−</button><b style="min-width:26px;text-align:center">'+(x.d==null?1:x.d)+'</b><button data-sdm="'+id+':'+b+':1" style="'+bt+'">＋</button><span style="white-space:nowrap">日前まで</span></div>';
+  return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px">'+(lab?'<b style="min-width:44px">'+lab+'</b>':'')+'<select data-sm="'+id+':'+b+'" style="font:inherit;padding:6px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--tx);flex:1;min-width:140px"><option value="">期限なし</option>'+RKEYS.map(function(k){return '<option value="'+k+'"'+(x.k===k?' selected':'')+'>'+KEYN[k]+'</option>'}).join("")+'</select><span style="white-space:nowrap">の</span><button data-sdm="'+id+':'+b+':-1" style="'+bt+'">−</button><b style="min-width:26px;text-align:center">'+(x.d==null?1:x.d)+'</b><button data-sdm="'+id+':'+b+':1" style="'+bt+'">＋</button><span style="white-space:nowrap">日前まで</span></div><div style="margin-top:4px;font-size:12px;color:var(--sub)">チェックできるのは <select data-sa="'+id+':'+b+'" style="font:inherit;font-size:12px;padding:3px;border-radius:6px;border:1px solid var(--ln);background:var(--card);color:var(--tx)"><option value="">いつでも</option>'+AKEYS.map(function(k){return '<option value="'+k+'"'+(x.af===k?' selected':'')+'>'+KEYN[k]+'が終わってから</option>'}).join("")+'</select></div>';
 }
 function openRules(){
   var m=schedMap();
@@ -880,6 +882,7 @@ function saveSettings(){
 document.addEventListener("change",function(e){
   var t=e.target;if(!t||!t.dataset)return;
   if(t.dataset.sm!==undefined){var sp=t.dataset.sm.split(":");ruleSet(sp[0],sp[1],"k",t.value);schedPersist();render();return}
+  if(t.dataset.sa!==undefined){var sq=t.dataset.sa.split(":");ruleSet(sq[0],sq[1],"af",t.value);schedPersist();render();return}
   if(t.dataset.sp!==undefined){
     var id=t.dataset.sp;SC.map=schedMap();var m=SC.map[id]||(SC.map[id]={k:"",d:1});
     m.sp=t.checked?1:0;if(t.checked){m.N=m.N||{k:m.k,d:m.d};m.S=m.S||{k:m.k,d:m.d}}
