@@ -155,6 +155,7 @@ textarea,input[type=text]{width:100%;border:1px solid var(--ln);border-radius:8p
 #gt .gh button{border:1px solid var(--ln);background:var(--card);border-radius:8px;padding:6px 12px}
 #gt .gsc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;position:relative}
 .gbar{position:absolute;height:20px;border-radius:5px;color:#fff;font-size:11px;line-height:20px;padding:0 3px;overflow:hidden;white-space:nowrap;font-weight:700}
+.gbar.ed{touch-action:none;cursor:grab;box-shadow:inset 7px 0 0 rgba(255,255,255,.4),inset -7px 0 0 rgba(255,255,255,.4)}
 .gfl{position:sticky;left:0;z-index:3;background:var(--card);border-right:1px solid var(--ln);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
 .gl{display:flex;flex-wrap:wrap;gap:4px 10px;padding:4px 10px;font-size:11px;color:var(--sub)}.gl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:3px}
 .fl em{display:block;font-style:normal;font-size:10px;font-weight:700;margin-top:1px;line-height:1.2}
@@ -325,11 +326,37 @@ function barOf(k,f,key){
   var st=sdate(k,f,key);if(!st)return null;
   var base=window.SCHED&&SCHED.t&&SCHED.t[k]&&SCHED.t[k][f]&&SCHED.t[k][f][key];
   var be=window.SCHED&&SCHED.e&&SCHED.e[k]&&SCHED.e[k][f]&&SCHED.e[k][f][key];
-  var a=pD(st),b;
-  if(be&&base){b=addD(a,Math.round((pD(be)-pD(base))/86400000))}else if(be){b=pD(be)}else b=addD(a,2);
+  var a=pD(st),b,oe=SC.ov[k+":"+f+":"+key+":e"];
+  if(oe){b=pD(oe)}else if(be&&base){b=addD(a,Math.round((pD(be)-pD(base))/86400000))}else if(be){b=pD(be)}else b=addD(a,2);
   return {a:a,b:b,ov:!!SC.ov[k+":"+f+":"+key]};
 }
 var gKoku=1;
+
+var gEdit=false,gDrag=null;
+function ymd(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+document.addEventListener("pointerdown",function(e){
+  if(!gEdit)return;var b=e.target.closest&&e.target.closest(".gbar.ed");if(!b)return;
+  var r=b.getBoundingClientRect(),x=e.clientX-r.left,z=x<14?"l":(x>r.width-14?"r":"m");if(r.width<40)z="m";
+  gDrag={b:b,z:z,x0:e.clientX,l:parseFloat(b.style.left),w:parseFloat(b.style.width),f:parseInt(b.dataset.gf,10),key:b.dataset.gkey,dd:0};
+  try{b.setPointerCapture(e.pointerId)}catch(x2){}
+  e.preventDefault();
+});
+document.addEventListener("pointermove",function(e){
+  if(!gDrag)return;var DW=16,g=gDrag,b=g.b,dd=Math.round((e.clientX-g.x0)/DW),n=Math.round((g.w+2)/DW);
+  if(g.z==="m"){g.dd=dd;b.style.left=(g.l+dd*DW)+"px"}
+  else if(g.z==="l"){dd=Math.min(dd,n-1);g.dd=dd;b.style.left=(g.l+dd*DW)+"px";b.style.width=(g.w-dd*DW)+"px"}
+  else{dd=Math.max(dd,-(n-1));g.dd=dd;b.style.width=(g.w+dd*DW)+"px"}
+});
+function endDrag(){
+  if(!gDrag)return;var g=gDrag;gDrag=null;if(!g.dd)return;
+  var bb=barOf(gKoku,g.f,g.key);if(!bb)return;
+  var a=bb.a,e2=bb.b;
+  if(g.z==="m"){a=addD(a,g.dd);e2=addD(e2,g.dd)}else if(g.z==="l")a=addD(a,g.dd);else e2=addD(e2,g.dd);
+  var ks=gKoku+":"+g.f+":"+g.key;
+  SC.ov[ks]=ymd(a);SC.ov[ks+":e"]=ymd(e2);
+  schedPersist();render();drawGantt();
+}
+document.addEventListener("pointerup",endDrag);document.addEventListener("pointercancel",endDrag);
 function drawGantt(){
   var DW=16,RH=36,LW=40,bars=[],mn=null,mx=null;
   FLOORS.forEach(function(f){KEYS.forEach(function(key){var b=barOf(gKoku,f,key);if(b){bars.push({f:f,key:key,a:b.a,b:b.b,ov:b.ov});if(!mn||b.a<mn)mn=b.a;if(!mx||b.b>mx)mx=b.b}})});
@@ -337,8 +364,9 @@ function drawGantt(){
   if(!mn){mn=t0;mx=addD(t0,30)}
   var from=addD(mn,-3),to=addD(mx,4);
   var nd=Math.round((to-from)/86400000)+1,W=nd*DW,hh=34;
-  var h='<div class="gh"><h2>工程表</h2><button id="rulebtn">期限ルール</button><button id="gtx">閉じる</button></div>';
+  var h='<div class="gh"><h2>工程表</h2><button id="gtedit"'+(gEdit?' style="background:#2563eb;color:#fff;border-color:#2563eb"':'')+'>'+(gEdit?'編集中':'✏️編集')+'</button><button id="rulebtn">期限ルール</button><button id="gtx">閉じる</button></div>';
   h+='<div class="sktab" style="margin:6px 10px">'+[1,2,3].map(function(k){return '<button data-gk="'+k+'"'+(gKoku===k?' class="on"':'')+'>'+k+'工区</button>'}).join("")+'</div>';
+  if(gEdit)h+='<p class="note" style="padding:2px 10px;margin:0;color:#2563eb">棒の真ん中を指で動かすと日付ごと移動、左右の端を動かすと長さが変わります(1日ずつ)。</p>';
   h+='<div class="gl">'+KEYS.map(function(k){return '<span><i style="background:'+GCOL[k]+'"></i>'+GNAME[k]+'</span>'}).join("")+'<span>青い枠=日付を手で直した所 / 赤線=今日</span></div>';
   h+='<div class="gsc" id="gsc"><div style="position:relative;width:'+(W+LW)+'px;height:'+(hh+FLOORS.length*RH)+'px">';
   /* header + weekend shading */
@@ -361,7 +389,7 @@ function drawGantt(){
   });
   bars.forEach(function(b){
     var ri=FLOORS.slice().reverse().indexOf(b.f),x=LW+Math.round((b.a-from)/86400000)*DW,w=(Math.round((b.b-b.a)/86400000)+1)*DW-2;
-    h+='<div class="gbar" style="left:'+x+'px;top:'+(hh+ri*RH+7)+'px;width:'+w+'px;background:'+GCOL[b.key]+(b.ov?';outline:2px solid #2563eb;outline-offset:1px':'')+'" title="'+GNAME[b.key]+' '+fmtD(b.a)+'〜'+fmtD(b.b)+'">'+GNAME[b.key]+'</div>';
+    h+='<div class="gbar'+(gEdit?' ed':'')+'" data-gf="'+b.f+'" data-gkey="'+b.key+'" style="left:'+x+'px;top:'+(hh+ri*RH+7)+'px;width:'+w+'px;background:'+GCOL[b.key]+(b.ov?';outline:2px solid #2563eb;outline-offset:1px':'')+'" title="'+GNAME[b.key]+' '+fmtD(b.a)+'〜'+fmtD(b.b)+'">'+GNAME[b.key]+'</div>';
   });
   var tx=Math.round((t0-from)/86400000);
   if(tx>=0&&tx<nd)h+='<div style="position:absolute;left:'+(LW+tx*DW+DW/2)+'px;top:'+hh+'px;bottom:0;width:2px;background:#ef4444;z-index:2"></div>';
@@ -890,7 +918,7 @@ document.addEventListener("change",function(e){
   }
   if(t.dataset.so!==undefined){
     var kk=t.dataset.so;
-    if(t.value)SC.ov[kk]=t.value;else delete SC.ov[kk];
+    if(t.value)SC.ov[kk]=t.value;else{delete SC.ov[kk];delete SC.ov[kk+":e"]}
     schedPersist();render();openSched();return;
   }
 });
@@ -914,6 +942,7 @@ document.addEventListener("click",function(e){
   if(t.id==="rulebtn"){$("gt").className="";openRules();return}
   if(t.dataset&&t.dataset.sdm){var rp=t.dataset.sdm.split(":"),rr=ruleOf(rp[0],rp[1])||{d:1};ruleSet(rp[0],rp[1],"d",Math.max(0,Math.min(30,(rr.d==null?1:rr.d)+parseInt(rp[2],10))));schedPersist();render();openRules();return}
   if(t.id==="schbtn"){drawGantt();return}
+  if(t.id==="gtedit"){gEdit=!gEdit;drawGantt();return}
   if(t.id==="gtx"){$("gt").className="";return}
   if(t.dataset&&t.dataset.gk){gKoku=parseInt(t.dataset.gk,10);drawGantt();return}
   if(t.id==="schedset"){openSched();return}
